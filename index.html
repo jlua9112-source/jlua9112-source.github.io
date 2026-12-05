@@ -1,0 +1,396 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reactiva · Recupere a sus pacientes inactivos por WhatsApp</title><meta name="description" content="Escribimos por WhatsApp a los pacientes que llevan más de un año sin venir a su clínica dental y le pasamos los que quieren cita. Piloto sin cuota: solo paga por paciente que vuelve."><meta name="theme-color" content="#06121b">
+<meta property="og:title" content="Reactiva · Recupere a sus pacientes inactivos por WhatsApp"><meta property="og:description" content="Escribimos por WhatsApp a los pacientes que llevan más de un año sin venir a su clínica dental y le pasamos los que quieren cita. Piloto sin cuota: solo paga por paciente que vuelve."><meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#06121b;--navy:#0a1c29;--brand:#0b8f7f;--brand-2:#14b39b;--mint:#6ff0d5;--soft:#e8f7f3;--text:#0e1a26;--muted:#5a6878;--faint:#8794a3;
+--line:#e5e9ee;--bg:#f5f7f9;--surface:#fff;--radius:20px;--shadow-lg:0 40px 80px -30px rgba(6,18,27,.35),0 12px 30px -12px rgba(6,18,27,.18);
+--shadow:0 1px 2px rgba(6,18,27,.04),0 8px 24px -8px rgba(6,18,27,.08);color-scheme:light}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);background:var(--surface);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif;margin:0;letter-spacing:-.025em;line-height:1.1}
+p{margin:0}a{color:var(--brand);text-decoration:none}img,svg{display:block}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+.num{font-variant-numeric:tabular-nums}
+
+/* Botones */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;font:600 15px/1 Inter,system-ui,sans-serif;padding:13px 20px;border-radius:12px;border:1px solid transparent;cursor:pointer;
+  text-decoration:none;white-space:nowrap;transition:transform .15s ease,box-shadow .2s ease,background .2s ease}
+.btn:hover{transform:translateY(-1px)}
+.btn-primary{background:linear-gradient(180deg,#16b59c,#0b8f7f);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 10px 24px -8px rgba(11,143,127,.65)}
+.btn-primary:hover{box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 16px 32px -10px rgba(11,143,127,.8)}
+.btn-glass{background:rgba(255,255,255,.06);color:#fff;border-color:rgba(255,255,255,.16);backdrop-filter:blur(8px)}
+.btn-glass:hover{background:rgba(255,255,255,.12)}
+.btn-dark{background:var(--ink);color:#fff}.btn-line{background:#fff;color:var(--text);border-color:var(--line)}.btn-line:hover{border-color:#cdd5de}
+.btn-lg{padding:16px 24px;font-size:16px;border-radius:14px}.btn-block{width:100%}
+
+/* Cabecera */
+.top{position:fixed;inset:0 0 auto;z-index:20;transition:background .25s ease,border-color .25s ease,backdrop-filter .25s}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:72px;gap:16px}
+.top.scrolled{background:rgba(6,18,27,.78);backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid rgba(255,255,255,.08)}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;font:700 19px/1 "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.02em}
+.brand .mark{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#1bc7ab,#0b8f7f);box-shadow:0 6px 16px -6px rgba(27,199,171,.7)}
+.top nav{display:flex;gap:30px;align-items:center}.top nav a{color:rgba(255,255,255,.72);font-weight:500;font-size:14.5px;transition:color .15s}
+.top nav a:hover{color:#fff}.top nav .btn{color:#fff;padding:10px 16px;font-size:14px}
+
+/* Portada */
+.hero{position:relative;overflow:hidden;background:var(--ink);color:#fff;padding:150px 0 0;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0;z-index:-2;background:
+  radial-gradient(700px 420px at 78% 18%,rgba(20,179,155,.35),transparent 65%),
+  radial-gradient(600px 400px at 10% 0%,rgba(36,99,235,.18),transparent 60%),
+  radial-gradient(900px 500px at 50% 120%,rgba(20,179,155,.22),transparent 60%)}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.5;
+  background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);
+  background-size:56px 56px;mask-image:radial-gradient(ellipse 80% 70% at 50% 30%,#000 30%,transparent 75%)}
+.hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:64px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:10px;padding:6px 14px 6px 8px;border-radius:99px;font-size:13.5px;font-weight:500;color:rgba(255,255,255,.88);
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
+.pill b{font-weight:600;color:#06121b;background:var(--mint);border-radius:99px;padding:3px 9px;font-size:12px}
+.pill svg{opacity:.7}.pill:hover{background:rgba(255,255,255,.1)}
+.hero h1{font-size:62px;font-weight:800;letter-spacing:-.035em;line-height:1.03;margin:26px 0 22px}
+.grad{background:linear-gradient(92deg,#6ff0d5 0%,#2fd0b5 45%,#9be7ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{font-size:19px;line-height:1.6;color:rgba(255,255,255,.7);max-width:560px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:34px}
+.hero-ticks{display:flex;gap:22px;flex-wrap:wrap;margin:30px 0 0;padding:0;list-style:none;font-size:14px;color:rgba(255,255,255,.66)}
+.hero-ticks li{display:flex;gap:8px;align-items:center}.hero-ticks svg{color:var(--mint)}
+
+.visual{position:relative;height:600px}
+.phone{position:absolute;left:50%;top:0;transform:translateX(-50%) rotate(-2deg);width:310px;height:600px;border-radius:46px;padding:11px;
+  background:linear-gradient(160deg,#2a3a47,#0d1821);box-shadow:var(--shadow-lg),0 0 0 1px rgba(255,255,255,.1) inset}
+.screen{height:100%;border-radius:36px;overflow:hidden;background:#efe7dd;display:flex;flex-direction:column;
+  background-image:radial-gradient(rgba(0,0,0,.035) 1px,transparent 1px);background-size:14px 14px}
+.notch{position:absolute;top:20px;left:50%;transform:translateX(-50%);width:96px;height:26px;border-radius:20px;background:#05090d;z-index:2}
+.wa-head{background:#075e54;color:#fff;padding:48px 16px 12px;display:flex;align-items:center;gap:10px}
+.wa-av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#e8f7f3,#bfeee3);color:#075e54;display:grid;place-items:center;font:700 13px Inter}
+.wa-head b{display:block;font-size:14.5px;font-weight:600}.wa-head small{font-size:11.5px;opacity:.75}
+.chat{flex:1;padding:16px 12px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;line-height:1.42;color:#111b21}
+.day{align-self:center;font-size:11px;background:#e1f2fb;color:#54656f;padding:3px 10px;border-radius:8px;margin-bottom:4px}
+.b{max-width:84%;padding:7px 10px 18px;border-radius:10px;position:relative;box-shadow:0 1px .5px rgba(11,20,26,.13);background:#fff;align-self:flex-start}
+.b.me{background:#d9fdd3;align-self:flex-end}
+.b i{position:absolute;right:8px;bottom:4px;font-style:normal;font-size:10.5px;color:#667781}
+.b.me i::after{content:" ✓✓";color:#53bdeb;letter-spacing:-2px}
+.typing{align-self:flex-start;background:#fff;border-radius:10px;padding:10px 12px;display:flex;gap:4px;box-shadow:0 1px .5px rgba(11,20,26,.13)}
+.typing span{width:6px;height:6px;border-radius:50%;background:#9aa5ab;animation:blink 1.2s infinite}.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.3}40%{opacity:1}}
+.wa-input{margin:0 8px 10px;background:#fff;border-radius:22px;padding:10px 14px;font-size:13px;color:#8696a0}
+
+.float{position:absolute;background:rgba(255,255,255,.96);color:var(--text);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow-lg);
+  border:1px solid rgba(255,255,255,.6);animation:bob 6s ease-in-out infinite}
+.float .k{font-size:12px;color:var(--muted);font-weight:500}.float .v{font:800 24px/1.1 "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.02em}
+.f-booked{left:-8px;top:120px;display:flex;gap:12px;align-items:center;animation-delay:-2s}
+.f-booked .ic{width:38px;height:38px;border-radius:11px;background:#dcfce7;color:#15803d;display:grid;place-items:center}
+.f-booked b{display:block;font-size:14px}.f-booked span{font-size:12.5px;color:var(--muted)}
+.f-rev{right:-14px;top:300px;width:210px}
+.f-rev .up{display:inline-flex;gap:4px;font-size:12px;font-weight:600;color:#15803d;background:#dcfce7;border-radius:99px;padding:2px 8px;margin-top:6px}
+.spark{display:flex;align-items:flex-end;gap:5px;height:44px;margin-top:12px}.spark span{flex:1;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,#2fd0b5,#0b8f7f)}
+.f-resp{left:10px;bottom:40px;display:flex;gap:12px;align-items:center;animation-delay:-4s}
+.ring{width:44px;height:44px;border-radius:50%;background:conic-gradient(#14b39b 0 31%,#e5e9ee 31% 100%);display:grid;place-items:center}
+.ring::after{content:"";width:32px;height:32px;border-radius:50%;background:#fff}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+
+.compat{margin-top:90px;border-top:1px solid rgba(255,255,255,.08);padding:26px 0 30px;display:flex;align-items:center;gap:36px;flex-wrap:wrap;justify-content:center;
+  color:rgba(255,255,255,.5);font-size:14px}
+.compat b{color:rgba(255,255,255,.82);font:700 17px/1 "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.01em}
+
+/* Cifras */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:var(--radius);background:#fff;box-shadow:var(--shadow);margin-top:-1px}
+.stats>div{padding:28px 26px}.stats>div+div{border-left:1px solid var(--line)}
+.stats b{display:block;font:800 36px/1 "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.03em;background:linear-gradient(135deg,#0a1c29,#0b8f7f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stats span{display:block;margin-top:8px;font-size:14.5px;color:var(--muted);line-height:1.45}
+.stats-sec{padding:64px 0 0}
+
+/* Secciones */
+.sec{padding:120px 0;scroll-margin-top:60px}.sec.alt{background:var(--bg)}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brand)}
+.kicker::before{content:"";width:18px;height:2px;border-radius:2px;background:currentColor}
+.head{max-width:720px;margin-bottom:56px}.head.center{margin-left:auto;margin-right:auto;text-align:center}.head.center .kicker::before{display:none}
+.head h2{font-size:46px;font-weight:800;margin-top:14px;letter-spacing:-.032em}
+.head p{font-size:18.5px;color:var(--muted);margin-top:18px;line-height:1.6}
+
+.cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.pain{padding:32px;transition:transform .2s ease,box-shadow .2s ease}.pain:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.icon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:var(--brand);background:linear-gradient(135deg,#e8f7f3,#d3f1ea);margin-bottom:22px}
+.pain h3{font-size:21px;font-weight:700}.pain p{color:var(--muted);margin-top:10px;font-size:15.5px}
+.pain .stat{margin-top:22px;padding-top:18px;border-top:1px dashed var(--line);font-size:13.5px;color:var(--faint)}
+
+/* Pasos */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;position:relative;counter-reset:s}
+.steps::before{content:"";position:absolute;top:27px;left:12%;right:12%;height:2px;background:linear-gradient(90deg,#14b39b,rgba(20,179,155,.15));z-index:0}
+.step{position:relative;z-index:1}
+.step .n{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;font:800 20px "Plus Jakarta Sans",Inter;color:#fff;
+  background:linear-gradient(135deg,#1bc7ab,#0b8f7f);box-shadow:0 0 0 8px var(--surface),0 12px 26px -10px rgba(11,143,127,.7)}
+.step .who{display:inline-block;margin-top:24px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--brand);background:var(--soft);padding:4px 10px;border-radius:99px}
+.step h3{font-size:20px;font-weight:700;margin-top:14px}.step p{color:var(--muted);margin-top:10px;font-size:15px}
+
+/* Calculadora */
+.calc{display:grid;grid-template-columns:1.05fr .95fr;overflow:hidden;border-radius:26px}
+.calc form{padding:44px;display:grid;gap:30px;align-content:start}
+.field{display:grid;gap:10px;font-size:14.5px;font-weight:600;color:var(--text)}
+.range-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.range-val{font:800 28px/1 "Plus Jakarta Sans",Inter;letter-spacing:-.02em;color:var(--text)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:99px;background:linear-gradient(90deg,#14b39b var(--p,30%),#e5e9ee var(--p,30%));outline:none;margin:6px 0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid #0b8f7f;box-shadow:0 4px 12px rgba(11,143,127,.35);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid #0b8f7f;box-shadow:0 4px 12px rgba(11,143,127,.35);cursor:pointer}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{font:600 14px Inter,sans-serif;border:0;background:none;color:var(--muted);padding:9px 16px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(6,18,27,.12)}
+.hint{font-size:13.5px;color:var(--faint);font-weight:400;line-height:1.5}
+.out{position:relative;padding:44px;color:#fff;background:radial-gradient(500px 300px at 100% 0%,rgba(47,208,181,.35),transparent 60%),linear-gradient(160deg,#0b2333,#06121b);display:grid;gap:18px;align-content:center}
+.out .lbl{font-size:14px;color:rgba(255,255,255,.66);font-weight:500}
+.out .big{font:800 64px/1 "Plus Jakarta Sans",Inter;letter-spacing:-.04em;margin-top:-4px}
+.out .rows{display:grid;gap:0;margin-top:6px;border-top:1px solid rgba(255,255,255,.1)}
+.out .row{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15px;color:rgba(255,255,255,.75)}
+.out .row b{color:#fff;font-weight:700}.out .row.net b{color:var(--mint)}
+.out .hint{color:rgba(255,255,255,.5)}
+
+/* Informe */
+.split{display:grid;grid-template-columns:.9fr 1.1fr;gap:72px;align-items:center}
+.list{display:grid;gap:18px;padding:0;margin:32px 0 0;list-style:none}
+.list li{display:flex;gap:14px;font-size:16px;color:var(--muted)}.list b{color:var(--text)}
+.list .ck{flex:none;width:26px;height:26px;border-radius:8px;background:var(--soft);color:var(--brand);display:grid;place-items:center;margin-top:1px}
+.browser{border-radius:18px;overflow:hidden;box-shadow:var(--shadow-lg);border:1px solid var(--line);background:#fff;transform:perspective(1600px) rotateY(-5deg) rotateX(2deg)}
+.bar{display:flex;align-items:center;gap:8px;padding:12px 16px;background:#f3f5f7;border-bottom:1px solid var(--line)}
+.bar i{width:11px;height:11px;border-radius:50%;background:#e2e6ea}.bar i:nth-child(1){background:#ff6058}.bar i:nth-child(2){background:#ffbd2e}.bar i:nth-child(3){background:#28c941}
+.bar span{margin-left:14px;flex:1;background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 12px;font-size:12px;color:var(--faint)}
+.rep{padding:26px;display:grid;gap:18px}
+.rep-top{display:flex;justify-content:space-between;align-items:center;gap:12px}.rep-top b{font-size:15.5px}
+.live{font-size:12px;font-weight:600;color:#15803d;background:#dcfce7;border-radius:99px;padding:4px 10px;display:inline-flex;gap:6px;align-items:center}
+.live::before{content:"";width:6px;height:6px;border-radius:50%;background:#16a34a}
+.rep-hero{display:grid;grid-template-columns:1fr 1.2fr;gap:18px;align-items:end;padding:20px;border-radius:14px;background:linear-gradient(135deg,#e8f7f3,#f5fbf9);border:1px solid #d3f1ea}
+.rep-hero .k{font-size:13px;color:var(--muted);font-weight:500}.rep-hero .v{font:800 40px/1.05 "Plus Jakarta Sans",Inter;letter-spacing:-.03em;color:var(--navy)}
+.rep-hero .s{font-size:13px;color:var(--brand);font-weight:600;margin-top:4px}
+.chart{display:flex;align-items:flex-end;gap:8px;height:90px}.chart div{flex:1;display:grid;gap:6px;justify-items:center;font-size:10.5px;color:var(--faint)}
+.chart span{width:100%;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,#2fd0b5,#0b8f7f)}
+.funnel{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.funnel div{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.funnel b{display:block;font:800 22px/1.1 "Plus Jakarta Sans",Inter}.funnel span{font-size:12.5px;color:var(--muted)}
+.pts{display:grid}.pts div{display:flex;justify-content:space-between;align-items:center;padding:10px 2px;border-top:1px solid var(--line);font-size:13.5px}
+.pts .p{display:flex;gap:10px;align-items:center}.pts .av{width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--brand);display:grid;place-items:center;font-size:11px;font-weight:700}
+.pts small{color:var(--faint)}.pts b{font-size:13.5px}
+
+/* Precios */
+.region{display:flex;justify-content:center;margin-bottom:40px}
+.prices{display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:960px;margin:0 auto}
+.price{padding:40px;display:grid;gap:22px;align-content:start;border-radius:26px;position:relative}
+.price .tag{justify-self:start;font-size:12.5px;font-weight:700;padding:5px 12px;border-radius:99px;background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.price h3{font-size:24px;font-weight:800}.price .desc{color:var(--muted);font-size:15px;margin-top:-12px}
+.amount{display:flex;align-items:baseline;gap:10px}.amount span{font:800 56px/1 "Plus Jakarta Sans",Inter;letter-spacing:-.04em}.amount small{font-size:15px;color:var(--muted)}
+.price ul{margin:0;padding:22px 0 0;list-style:none;display:grid;gap:13px;border-top:1px solid var(--line)}
+.price li{display:flex;gap:12px;font-size:15px}.price li svg{flex:none;color:var(--brand);margin-top:4px}
+.price.main{color:#fff;border:0;background:radial-gradient(500px 280px at 100% 0%,rgba(47,208,181,.35),transparent 60%),linear-gradient(165deg,#0c2535,#06121b);box-shadow:0 40px 80px -30px rgba(11,143,127,.55)}
+.price.main::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(160deg,rgba(111,240,213,.7),rgba(255,255,255,.05) 50%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.price.main .tag{background:var(--mint);color:var(--ink);border:0}.price.main .desc,.price.main .amount small{color:rgba(255,255,255,.62)}
+.price.main ul{border-color:rgba(255,255,255,.12)}.price.main li svg{color:var(--mint)}
+.note{text-align:center;margin-top:22px;font-size:14px;color:var(--faint)}
+
+/* Preguntas */
+.faq-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:72px;align-items:start}
+.faq-grid .head{margin-bottom:0;position:sticky;top:110px}
+.ask{margin-top:28px;padding:22px;border-radius:16px;background:var(--bg);border:1px solid var(--line);font-size:15px;color:var(--muted)}.ask b{display:block;color:var(--text);margin-bottom:4px}
+.faq{display:grid;gap:0;border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line);padding:4px 0}
+.faq summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:20px 0;font:700 18px/1.35 "Plus Jakarta Sans",Inter;letter-spacing:-.01em}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";flex:none;width:30px;height:30px;border-radius:50%;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%230b8f7f' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center no-repeat;transition:transform .25s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{padding:0 50px 22px 0;color:var(--muted);font-size:16px}
+
+/* Demo */
+.final{position:relative;overflow:hidden;background:var(--ink);color:#fff;padding:120px 0;isolation:isolate;scroll-margin-top:40px}
+.final::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(700px 400px at 15% 20%,rgba(20,179,155,.32),transparent 60%),radial-gradient(600px 400px at 90% 100%,rgba(36,99,235,.18),transparent 60%)}
+.final .split{grid-template-columns:1fr 1fr;align-items:start}
+.final h2{font-size:48px;font-weight:800;letter-spacing:-.035em}.final .lead{font-size:18.5px;color:rgba(255,255,255,.7);margin-top:20px;line-height:1.6}
+.final .list li{color:rgba(255,255,255,.75)}.final .list b{color:#fff}.final .list .ck{background:rgba(111,240,213,.12);color:var(--mint)}
+.formcard{background:#fff;color:var(--text);border-radius:24px;padding:36px;box-shadow:0 40px 80px -30px rgba(0,0,0,.6);display:grid;gap:16px}
+.formcard h3{font-size:22px;font-weight:800}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.formcard .field{font-size:13.5px;gap:7px}
+input:not([type=range]):not([type=checkbox]),select{width:100%;font:15px Inter,sans-serif;color:var(--text);background:#fff;border:1px solid #d9dfe6;border-radius:11px;padding:12px 14px;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus{outline:none;border-color:#14b39b;box-shadow:0 0 0 4px rgba(20,179,155,.15)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--muted);font-weight:400}.check input{margin-top:3px;accent-color:#0b8f7f}
+.flash{display:flex;gap:10px;padding:12px 14px;border-radius:12px;background:#fef2f2;color:#b91c1c;font-size:14px;font-weight:500}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.thanks{text-align:left}.thanks .ok{width:52px;height:52px;border-radius:16px;background:#dcfce7;color:#15803d;display:grid;place-items:center}
+.thanks p{color:var(--muted)}
+
+footer{background:var(--ink);color:rgba(255,255,255,.5);font-size:14px;border-top:1px solid rgba(255,255,255,.08)}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding-top:32px;padding-bottom:32px}
+footer a{color:rgba(255,255,255,.7)}footer .brand{font-size:16px}footer .brand .mark{width:28px;height:28px;border-radius:8px}
+
+.legal{max-width:760px;margin:0 auto;padding:140px 28px 80px}.legal h1{font-size:40px;font-weight:800;margin-bottom:8px}.legal h2{font-size:21px;margin:34px 0 10px}
+.legal p,.legal li{color:var(--muted)}.legal .faint{color:var(--faint)}
+body.solid .top{background:rgba(6,18,27,.92)}
+
+/* Aparición al hacer scroll (solo si hay JS) */
+.js .rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.js .rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.js .rv{opacity:1;transform:none;transition:none}.float,.typing span{animation:none}html{scroll-behavior:auto}}
+
+@media (max-width:1040px){.hero-grid,.split,.final .split,.faq-grid,.calc{grid-template-columns:1fr}.hero h1{font-size:50px}.visual{height:620px;max-width:520px;margin:0 auto;width:100%}
+.steps{grid-template-columns:1fr 1fr;row-gap:44px}.steps::before{display:none}.faq-grid .head{position:static}.top nav a:not(.btn){display:none}.browser{transform:none}
+.stats{grid-template-columns:1fr 1fr}.stats>div:nth-child(3){border-left:0}.stats>div:nth-child(n+3){border-top:1px solid var(--line)}}
+@media (max-width:680px){.wrap{padding:0 20px}.hero{padding-top:118px}.hero h1{font-size:38px}.hero .lead{font-size:17px}.cta .btn{width:100%}
+.visual{height:560px}.phone{width:280px;height:550px}.f-booked{left:0;top:96px}.f-rev{right:0;top:290px;width:180px}.f-resp{left:0;bottom:20px}
+.compat{gap:18px 26px;margin-top:56px}.sec,.final{padding:80px 0}.head{margin-bottom:40px}.head h2,.final h2{font-size:32px}.head p{font-size:17px}
+.cards3,.steps,.prices,.form-grid,.funnel{grid-template-columns:1fr}.calc form,.out,.price,.formcard{padding:26px}.out .big{font-size:48px}.amount span{font-size:46px}
+.stats b{font-size:28px}.stats>div{padding:22px 18px}.rep-hero{grid-template-columns:1fr}.faq summary{font-size:16.5px}.faq details p{padding-right:0}}
+</style><script>document.documentElement.classList.add('js')</script></head><body>
+<header class="top"><div class="wrap"><a class="brand" href="index.html"><span class="mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></span><span>Reactiva</span></a>
+<nav><a href="index.html#como-funciona">Cómo funciona</a><a href="index.html#calculadora">Calculadora</a><a href="index.html#precio">Precio</a><a href="index.html#preguntas">Preguntas</a><a class="btn btn-primary" href="index.html#demo">Pedir demo</a></nav></div></header>
+
+<section class="hero"><div class="wrap hero-grid">
+<div>
+  <a class="pill" href="#precio"><b>Piloto</b>60 días sin cuota: solo paga por resultados <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  <h1>Sus pacientes inactivos ya están en su base de datos. <span class="grad">Nosotros los traemos de vuelta.</span></h1>
+  <p class="lead">Escribimos por WhatsApp, desde el número de su clínica, a los pacientes que llevan más de un año sin venir. Respondemos sus dudas y le pasamos solo a los que quieren cita.</p>
+  <div class="cta"><a class="btn btn-primary btn-lg" href="#demo">Pedir una demo de 15 minutos <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn btn-glass btn-lg" href="#calculadora">Calcular cuánto puedo recuperar</a></div>
+  <ul class="hero-ticks"><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Sin instalar nada</li><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Desde el WhatsApp de su clínica</li><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Solo pacientes con consentimiento</li></ul>
+</div>
+<div class="visual" aria-hidden="true">
+  <div class="phone"><span class="notch"></span><div class="screen">
+    <div class="wa-head"><span class="wa-av">CD</span><div><b>Clínica Dental Sonrisa</b><small>Cuenta de empresa verificada</small></div></div>
+    <div class="chat"><span class="day">HOY</span>
+      <div class="b me">Hola Marta 👋 Le escribimos desde Clínica Dental Sonrisa. Hace tiempo que no la vemos y le toca su revisión. ¿Le buscamos un hueco?<i>10:30</i></div>
+      <div class="b">Sí, ya me tocaba. ¿Tienen hueco el jueves por la tarde?<i>10:42</i></div>
+      <div class="b me">¡Claro! El jueves a las 18:00 está libre. ¿Se lo reservamos?<i>10:44</i></div>
+      <div class="b">Perfecto, gracias 😊<i>10:45</i></div>
+      <div class="typing"><span></span><span></span><span></span></div>
+    </div>
+    <div class="wa-input">Mensaje</div>
+  </div></div>
+  <div class="float f-booked"><span class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><div><b>Cita reservada</b><span>Marta G. · jueves 18:00</span></div></div>
+  <div class="float f-rev"><div class="k">Recuperado este mes</div><div class="v num">1.700 €</div><span class="up">▲ 20 pacientes</span>
+    <div class="spark"><span style="height:38%"></span><span style="height:52%"></span><span style="height:46%"></span><span style="height:70%"></span><span style="height:64%"></span><span style="height:88%"></span></div></div>
+  <div class="float f-resp"><span class="ring"></span><div><div class="k">Respondieron</div><div class="v num" style="font-size:20px">96 de 310</div></div></div>
+</div>
+</div>
+<div class="wrap"><div class="compat"><span>Funciona con la exportación de</span><b>Gesden</b><b>Dentalink</b><b>Clinic Cloud</b><b>Excel / CSV</b><span style="display:flex;gap:8px;align-items:center;color:rgba(255,255,255,.82)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg><b>WhatsApp Business</b></span></div></div>
+</section>
+
+<section class="stats-sec"><div class="wrap"><div class="stats rv">
+  <div><b>0 €</b><span>de cuota durante el piloto</span></div>
+  <div><b>15 min</b><span>de su equipo para empezar</span></div>
+  <div><b>60 días</b><span>para medir resultados reales</span></div>
+  <div><b>1 número</b><span>el de su clínica, verificado por Meta</span></div>
+</div></div></section>
+
+<section class="sec" id="problema"><div class="wrap">
+<div class="head rv"><span class="kicker">El problema</span><h2>Cada paciente que no vuelve es facturación que se queda otra clínica</h2>
+<p>Una clínica con años de actividad acumula cientos o miles de fichas de pacientes que no han vuelto. No se fueron por un mal servicio: simplemente nadie les recordó que les tocaba.</p></div>
+<div class="cards3">
+  <div class="card pain rv"><span class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><h3>Su recepción no da abasto</h3><p>Llamar uno a uno a pacientes antiguos es lo primero que se queda sin hacer cuando hay agenda.</p></div>
+  <div class="card pain rv"><span class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/><path d="m2 2 20 20"/></svg></span><h3>Las llamadas ya no se contestan</h3><p>Un número desconocido rara vez se coge. Un WhatsApp de su clínica, con su nombre, sí se lee.</p></div>
+  <div class="card pain rv"><span class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 7a7 7 0 1 0 0 10"/><path d="M4 10h10M4 14h10"/></svg></span><h3>La publicidad sale cara</h3><p>Captar un paciente nuevo con anuncios cuesta dinero cada mes. Los inactivos ya los tiene.</p></div>
+</div></div></section>
+
+<section class="sec alt" id="como-funciona"><div class="wrap">
+<div class="head center rv"><span class="kicker">Cómo funciona</span><h2>Usted dedica 15 minutos. El resto lo hacemos nosotros.</h2></div>
+<div class="steps">
+  <div class="step rv"><span class="n">1</span><span class="who">Usted · 10 min</span><h3>Nos pasa la lista de pacientes</h3><p>Una exportación a Excel de su programa de gestión. Firmamos el contrato de protección de datos.</p></div>
+  <div class="step rv"><span class="n">2</span><span class="who">Nosotros</span><h3>Preparamos los mensajes</h3><p>Con el nombre de su clínica y el tono que usted apruebe. Meta (WhatsApp) los revisa antes de enviarlos.</p></div>
+  <div class="step rv"><span class="n">3</span><span class="who">Nosotros</span><h3>Escribimos y contestamos</h3><p>Enviamos poco a poco, respondemos dudas y le pasamos a recepción solo a los pacientes que quieren cita.</p></div>
+  <div class="step rv"><span class="n">4</span><span class="who">Usted recibe</span><h3>Un informe con euros recuperados</h3><p>Quién respondió, quién reservó, quién vino y cuánto ha facturado gracias a ello.</p></div>
+</div></div></section>
+
+<section class="sec" id="calculadora"><div class="wrap">
+<div class="head center rv"><span class="kicker">Calculadora</span><h2>¿Cuánto podría recuperar su clínica?</h2><p>Mueva los valores. Usamos una estimación prudente; en el piloto verá su cifra real.</p></div>
+<div class="card calc rv">
+<form oninput="calc()" onsubmit="return false">
+  <label class="field"><span class="range-top">Pacientes que llevan más de un año sin venir<span class="range-val num" id="v-p">1.500</span></span><input type="range" id="p" min="200" max="10000" step="100" value="1500"></label>
+  <label class="field"><span class="range-top">Facturación media de una visita<span class="range-val num" id="v-t">60</span></span><input type="range" id="t" min="20" max="300" step="5" value="60"></label>
+  <div class="field">Región<div class="seg region-btns" role="group" aria-label="Región"><button type="button" aria-pressed="true" data-r="es">España · €</button><button type="button" aria-pressed="false" data-r="la">Latinoamérica · USD</button></div><input type="hidden" id="c" value="EUR"></div>
+  <p class="hint">Supuestos: el 70 % tiene un móvil válido y dio su consentimiento, y el 6 % de los contactados vuelve a la consulta.</p>
+</form>
+<div class="out">
+  <span class="lbl">Facturación recuperada estimada</span><span class="big num" id="r-rev">3.780 €</span>
+  <div class="rows">
+  <div class="row"><span>Pacientes que vuelven</span><b class="num" id="r-pat">63</b></div>
+  <div class="row"><span>Lo que nos paga en el piloto</span><b class="num" id="r-fee">1.575 €</b></div>
+  <div class="row net"><span>Le queda a la clínica</span><b class="num" id="r-net">2.205 €</b></div>
+  </div>
+  <p class="hint">Solo cuenta la primera visita. Los tratamientos que salgan de ella no están incluidos.</p>
+  <a class="btn btn-primary btn-lg" href="#demo">Quiero ver mi cifra real <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+</div></div></div></section>
+
+<section class="sec alt" id="informe"><div class="wrap split">
+<div class="rv"><span class="kicker">Transparencia</span><div class="head" style="margin-bottom:0"><h2>Usted ve resultados, no un programa más</h2><p>No tiene que aprender nada. Recibe un enlace privado con lo que ha pasado, que puede enseñar a su socio o a su gestor.</p></div>
+<ul class="list"><li><span class="ck"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span><b>Pacientes que han vuelto</b>, con nombre y fecha de la visita.</span></li>
+<li><span class="ck"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span><b>Facturación recuperada</b> según su ticket medio.</span></li>
+<li><span class="ck"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span><b>Bajas respetadas</b>: quien responde BAJA no vuelve a recibir mensajes.</span></li></ul></div>
+<div class="browser rv" aria-label="Ejemplo de informe">
+  <div class="bar"><i></i><i></i><i></i><span>reactiva · informe privado · Clínica Dental Sonrisa</span></div>
+  <div class="rep">
+    <div class="rep-top"><b>Campaña de reactivación · ejemplo</b><span class="live">En curso · día 24 de 60</span></div>
+    <div class="rep-hero"><div><div class="k">Facturación recuperada</div><div class="v num">1.700 €</div><div class="s">20 pacientes han vuelto</div></div>
+      <div class="chart"><div><span style="height:30.400000000000002px"></span>S1</div><div><span style="height:41.6px"></span>S2</div><div><span style="height:36.800000000000004px"></span>S3</div><div><span style="height:56px"></span>S4</div><div><span style="height:51.2px"></span>S5</div><div><span style="height:70.4px"></span>S6</div></div></div>
+    <div class="funnel"><div><b class="num">310</b><span>Contactados</span></div><div><b class="num">96</b><span>Respondieron</span></div><div><b class="num">28</b><span>Reservaron</span></div></div>
+    <div class="pts">
+      <div><span class="p"><span class="av">MG</span><span>Marta G.<br><small>Revisión · 17 oct</small></span></span><b>Vino ✓</b></div>
+      <div><span class="p"><span class="av">JR</span><span>Javier R.<br><small>Limpieza · 19 oct</small></span></span><b>Vino ✓</b></div>
+      <div><span class="p"><span class="av">LP</span><span>Lucía P.<br><small>Revisión · 24 oct</small></span></span><b style="color:var(--faint)">Reservada</b></div>
+    </div>
+  </div>
+</div></div></section>
+
+<section class="sec" id="precio"><div class="wrap">
+<div class="head center rv"><span class="kicker">Precio</span><h2>Precio claro y sin riesgo</h2><p>Empezamos con un piloto de 60 días en el que solo paga por resultados. Si no vuelve nadie, no paga nada.</p></div>
+<div class="region rv"><div class="seg region-btns" role="group" aria-label="Región"><button type="button" aria-pressed="true" data-r="es">España</button><button type="button" aria-pressed="false" data-r="la">Latinoamérica</button></div></div>
+<div class="prices">
+  <div class="card price main rv"><span class="tag">Para empezar</span><div><h3>Piloto de 60 días</h3></div><p class="desc">Pruebe con su base de pacientes sin cuota ni permanencia.</p>
+    <div class="amount"><span data-es="25 €" data-la="15 USD">25 €</span><small>por paciente que vuelve a la consulta</small></div>
+    <ul><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Sin cuota de entrada ni permanencia</li><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Mensajes de WhatsApp incluidos (hasta 1.000 pacientes)</li><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Gestión de todas las respuestas</li><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Informe de resultados en tiempo real</li></ul>
+    <a class="btn btn-primary btn-lg btn-block" href="#demo">Solicitar el piloto <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+  <div class="card price rv"><span class="tag">Después del piloto, si quiere seguir</span><div><h3>Reactivación continua</h3></div><p class="desc">Para que ningún paciente vuelva a quedarse olvidado.</p>
+    <div class="amount"><span data-es="149 €" data-la="99 USD">149 €</span><small>al mes</small></div>
+    <ul><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Campañas cada mes con los pacientes que van quedando inactivos</li><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Recordatorios de revisión semestral</li><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Gestión de respuestas e informe mensual</li><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Se cancela cuando quiera</li></ul>
+    <a class="btn btn-line btn-lg btn-block" href="#demo">Hablar con nosotros</a></div>
+</div><p class="note">Precios sin impuestos.</p></div></section>
+
+<section class="sec alt" id="preguntas"><div class="wrap faq-grid">
+<div class="head rv"><span class="kicker">Preguntas frecuentes</span><h2>Lo que suelen preguntarnos</h2>
+<div class="ask"><b>¿Tiene otra duda?</b>Pídanos la demo y la resolvemos en la llamada, con su caso concreto.</div></div>
+<div class="faq rv">
+<details open><summary>¿Es legal escribir a mis pacientes por WhatsApp?</summary><p>Sí, si el paciente le dio su consentimiento para recibir comunicaciones. Solo escribimos a quienes lo tienen marcado, firmamos con usted un contrato de encargado del tratamiento (RGPD en España y las leyes de protección de datos de cada país) y cualquier paciente puede responder BAJA para no recibir más mensajes.</p></details>
+<details><summary>¿Desde qué número se envían los mensajes?</summary><p>Desde el número de WhatsApp Business de su clínica, verificado por Meta, para que el paciente reconozca quién le escribe. Si prefiere no usar su número habitual, le ayudamos a dar de alta uno nuevo.</p></details>
+<details><summary>¿Qué programa de gestión necesito?</summary><p>Cualquiera que permita exportar los pacientes a Excel o CSV con nombre, teléfono y fecha de la última visita. Funciona con Gesden, Dentalink, Clinic Cloud y la mayoría de programas.</p></details>
+<details><summary>¿Cuánto trabajo le da a mi equipo?</summary><p>Unos 15 minutos para exportar la lista y aprobar los mensajes. Después, su recepción solo atiende a los pacientes que ya han pedido cita.</p></details>
+<details><summary>¿Cómo se sabe qué pacientes han vuelto gracias a ustedes?</summary><p>Solo cuentan los pacientes que respondieron a nuestro mensaje y acudieron a la cita. Usted ve la lista con nombres y la confirma antes de cada factura.</p></details>
+<details><summary>¿Y si no funciona?</summary><p>En el piloto no hay cuota: si ningún paciente vuelve, no paga nada. Al terminar los 60 días decide si sigue.</p></details>
+</div></div></section>
+
+<section class="final" id="demo"><div class="wrap split">
+<div class="rv"><span class="kicker" style="color:var(--mint)">Demo de 15 minutos</span><h2 style="margin-top:14px">Vea cuántos pacientes puede recuperar su clínica</h2>
+<p class="lead">Le enseñamos cómo funcionaría con su clínica, calculamos cuántos pacientes inactivos tiene y, si le encaja, empezamos el piloto esa misma semana.</p>
+<ul class="list"><li><span class="ck"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span><b>Le contactamos en un día laborable</b></span></li><li><span class="ck"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span><b>Sin compromiso</b> y sin instalar nada</span></li><li><span class="ck"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span><span><b>Sus datos, protegidos</b>: contrato de protección de datos desde el primer día</span></li></ul></div>
+<div class="rv"><div class="formcard thanks"><span class="ok"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><h3>Escríbanos y le respondemos en un día laborable</h3>
+<p>Cuéntenos el nombre de su clínica, la ciudad y un teléfono. Le proponemos un horario para una videollamada de 15 minutos.</p>
+<a class="btn btn-primary btn-lg btn-block" href="mailto:claudiotorre199@gmail.com?subject=Quiero%20una%20demo%20de%20Reactiva&amp;body=Cl%C3%ADnica%3A%0ACiudad%20y%20pa%C3%ADs%3A%0ATel%C3%A9fono%3A%0APacientes%20aproximados%20en%20la%20base%20de%20datos%3A%0A">Pedir la demo por correo <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+<p class="hint">O escriba directamente a <a href="mailto:claudiotorre199@gmail.com">claudiotorre199@gmail.com</a></p></div></div>
+</div></section>
+
+<script>
+const nf=n=>n.toLocaleString('es-ES',{useGrouping:'always'});
+const fmt=(n,c)=>new Intl.NumberFormat('es-ES',{style:'currency',currency:c,maximumFractionDigits:0,useGrouping:'always'}).format(n);
+const fillR=el=>el.style.setProperty('--p',((el.value-el.min)/(el.max-el.min)*100)+'%');
+function calc(){const pe=document.getElementById('p'),te=document.getElementById('t');fillR(pe);fillR(te);
+const p=+pe.value,t=+te.value,c=document.getElementById('c').value;
+document.getElementById('v-p').textContent=nf(p);document.getElementById('v-t').textContent=fmt(t,c);
+const back=Math.round(p*0.7*0.06),rev=back*t,fee=back*(c==='EUR'?25:15);
+document.getElementById('r-pat').textContent=nf(back);document.getElementById('r-rev').textContent=fmt(rev,c);
+document.getElementById('r-fee').textContent=fmt(fee,c);document.getElementById('r-net').textContent=fmt(rev-fee,c);}
+calc();
+document.querySelectorAll('.region-btns button').forEach(b=>b.addEventListener('click',()=>{const r=b.dataset.r;
+document.querySelectorAll('.region-btns button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.r===r));
+document.querySelectorAll('[data-es]').forEach(el=>el.textContent=el.dataset[r]);
+document.getElementById('c').value=r==='es'?'EUR':'USD';calc();}));
+</script>
+<footer><div class="wrap"><a class="brand" href="index.html"><span class="mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></span><span>Reactiva</span></a>
+<span>Reactivación de pacientes para clínicas dentales · España y Latinoamérica</span><a href="privacidad.html">Privacidad</a></div></footer>
+<script>
+const top_=document.querySelector('.top');const onS=()=>top_.classList.toggle('scrolled',document.body.classList.contains('solid')||scrollY>20);onS();addEventListener('scroll',onS,{passive:true});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+</script>
+</body></html>

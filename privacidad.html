@@ -1,0 +1,259 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Política de privacidad · Reactiva</title><meta name="description" content="Cómo trata Reactiva los datos del formulario de contacto."><meta name="theme-color" content="#06121b">
+<meta property="og:title" content="Política de privacidad · Reactiva"><meta property="og:description" content="Cómo trata Reactiva los datos del formulario de contacto."><meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#06121b;--navy:#0a1c29;--brand:#0b8f7f;--brand-2:#14b39b;--mint:#6ff0d5;--soft:#e8f7f3;--text:#0e1a26;--muted:#5a6878;--faint:#8794a3;
+--line:#e5e9ee;--bg:#f5f7f9;--surface:#fff;--radius:20px;--shadow-lg:0 40px 80px -30px rgba(6,18,27,.35),0 12px 30px -12px rgba(6,18,27,.18);
+--shadow:0 1px 2px rgba(6,18,27,.04),0 8px 24px -8px rgba(6,18,27,.08);color-scheme:light}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);background:var(--surface);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif;margin:0;letter-spacing:-.025em;line-height:1.1}
+p{margin:0}a{color:var(--brand);text-decoration:none}img,svg{display:block}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+.num{font-variant-numeric:tabular-nums}
+
+/* Botones */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;font:600 15px/1 Inter,system-ui,sans-serif;padding:13px 20px;border-radius:12px;border:1px solid transparent;cursor:pointer;
+  text-decoration:none;white-space:nowrap;transition:transform .15s ease,box-shadow .2s ease,background .2s ease}
+.btn:hover{transform:translateY(-1px)}
+.btn-primary{background:linear-gradient(180deg,#16b59c,#0b8f7f);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 10px 24px -8px rgba(11,143,127,.65)}
+.btn-primary:hover{box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 16px 32px -10px rgba(11,143,127,.8)}
+.btn-glass{background:rgba(255,255,255,.06);color:#fff;border-color:rgba(255,255,255,.16);backdrop-filter:blur(8px)}
+.btn-glass:hover{background:rgba(255,255,255,.12)}
+.btn-dark{background:var(--ink);color:#fff}.btn-line{background:#fff;color:var(--text);border-color:var(--line)}.btn-line:hover{border-color:#cdd5de}
+.btn-lg{padding:16px 24px;font-size:16px;border-radius:14px}.btn-block{width:100%}
+
+/* Cabecera */
+.top{position:fixed;inset:0 0 auto;z-index:20;transition:background .25s ease,border-color .25s ease,backdrop-filter .25s}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:72px;gap:16px}
+.top.scrolled{background:rgba(6,18,27,.78);backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid rgba(255,255,255,.08)}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;font:700 19px/1 "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.02em}
+.brand .mark{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#1bc7ab,#0b8f7f);box-shadow:0 6px 16px -6px rgba(27,199,171,.7)}
+.top nav{display:flex;gap:30px;align-items:center}.top nav a{color:rgba(255,255,255,.72);font-weight:500;font-size:14.5px;transition:color .15s}
+.top nav a:hover{color:#fff}.top nav .btn{color:#fff;padding:10px 16px;font-size:14px}
+
+/* Portada */
+.hero{position:relative;overflow:hidden;background:var(--ink);color:#fff;padding:150px 0 0;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0;z-index:-2;background:
+  radial-gradient(700px 420px at 78% 18%,rgba(20,179,155,.35),transparent 65%),
+  radial-gradient(600px 400px at 10% 0%,rgba(36,99,235,.18),transparent 60%),
+  radial-gradient(900px 500px at 50% 120%,rgba(20,179,155,.22),transparent 60%)}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.5;
+  background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);
+  background-size:56px 56px;mask-image:radial-gradient(ellipse 80% 70% at 50% 30%,#000 30%,transparent 75%)}
+.hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:64px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:10px;padding:6px 14px 6px 8px;border-radius:99px;font-size:13.5px;font-weight:500;color:rgba(255,255,255,.88);
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
+.pill b{font-weight:600;color:#06121b;background:var(--mint);border-radius:99px;padding:3px 9px;font-size:12px}
+.pill svg{opacity:.7}.pill:hover{background:rgba(255,255,255,.1)}
+.hero h1{font-size:62px;font-weight:800;letter-spacing:-.035em;line-height:1.03;margin:26px 0 22px}
+.grad{background:linear-gradient(92deg,#6ff0d5 0%,#2fd0b5 45%,#9be7ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{font-size:19px;line-height:1.6;color:rgba(255,255,255,.7);max-width:560px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:34px}
+.hero-ticks{display:flex;gap:22px;flex-wrap:wrap;margin:30px 0 0;padding:0;list-style:none;font-size:14px;color:rgba(255,255,255,.66)}
+.hero-ticks li{display:flex;gap:8px;align-items:center}.hero-ticks svg{color:var(--mint)}
+
+.visual{position:relative;height:600px}
+.phone{position:absolute;left:50%;top:0;transform:translateX(-50%) rotate(-2deg);width:310px;height:600px;border-radius:46px;padding:11px;
+  background:linear-gradient(160deg,#2a3a47,#0d1821);box-shadow:var(--shadow-lg),0 0 0 1px rgba(255,255,255,.1) inset}
+.screen{height:100%;border-radius:36px;overflow:hidden;background:#efe7dd;display:flex;flex-direction:column;
+  background-image:radial-gradient(rgba(0,0,0,.035) 1px,transparent 1px);background-size:14px 14px}
+.notch{position:absolute;top:20px;left:50%;transform:translateX(-50%);width:96px;height:26px;border-radius:20px;background:#05090d;z-index:2}
+.wa-head{background:#075e54;color:#fff;padding:48px 16px 12px;display:flex;align-items:center;gap:10px}
+.wa-av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#e8f7f3,#bfeee3);color:#075e54;display:grid;place-items:center;font:700 13px Inter}
+.wa-head b{display:block;font-size:14.5px;font-weight:600}.wa-head small{font-size:11.5px;opacity:.75}
+.chat{flex:1;padding:16px 12px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;line-height:1.42;color:#111b21}
+.day{align-self:center;font-size:11px;background:#e1f2fb;color:#54656f;padding:3px 10px;border-radius:8px;margin-bottom:4px}
+.b{max-width:84%;padding:7px 10px 18px;border-radius:10px;position:relative;box-shadow:0 1px .5px rgba(11,20,26,.13);background:#fff;align-self:flex-start}
+.b.me{background:#d9fdd3;align-self:flex-end}
+.b i{position:absolute;right:8px;bottom:4px;font-style:normal;font-size:10.5px;color:#667781}
+.b.me i::after{content:" ✓✓";color:#53bdeb;letter-spacing:-2px}
+.typing{align-self:flex-start;background:#fff;border-radius:10px;padding:10px 12px;display:flex;gap:4px;box-shadow:0 1px .5px rgba(11,20,26,.13)}
+.typing span{width:6px;height:6px;border-radius:50%;background:#9aa5ab;animation:blink 1.2s infinite}.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.3}40%{opacity:1}}
+.wa-input{margin:0 8px 10px;background:#fff;border-radius:22px;padding:10px 14px;font-size:13px;color:#8696a0}
+
+.float{position:absolute;background:rgba(255,255,255,.96);color:var(--text);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow-lg);
+  border:1px solid rgba(255,255,255,.6);animation:bob 6s ease-in-out infinite}
+.float .k{font-size:12px;color:var(--muted);font-weight:500}.float .v{font:800 24px/1.1 "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.02em}
+.f-booked{left:-8px;top:120px;display:flex;gap:12px;align-items:center;animation-delay:-2s}
+.f-booked .ic{width:38px;height:38px;border-radius:11px;background:#dcfce7;color:#15803d;display:grid;place-items:center}
+.f-booked b{display:block;font-size:14px}.f-booked span{font-size:12.5px;color:var(--muted)}
+.f-rev{right:-14px;top:300px;width:210px}
+.f-rev .up{display:inline-flex;gap:4px;font-size:12px;font-weight:600;color:#15803d;background:#dcfce7;border-radius:99px;padding:2px 8px;margin-top:6px}
+.spark{display:flex;align-items:flex-end;gap:5px;height:44px;margin-top:12px}.spark span{flex:1;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,#2fd0b5,#0b8f7f)}
+.f-resp{left:10px;bottom:40px;display:flex;gap:12px;align-items:center;animation-delay:-4s}
+.ring{width:44px;height:44px;border-radius:50%;background:conic-gradient(#14b39b 0 31%,#e5e9ee 31% 100%);display:grid;place-items:center}
+.ring::after{content:"";width:32px;height:32px;border-radius:50%;background:#fff}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+
+.compat{margin-top:90px;border-top:1px solid rgba(255,255,255,.08);padding:26px 0 30px;display:flex;align-items:center;gap:36px;flex-wrap:wrap;justify-content:center;
+  color:rgba(255,255,255,.5);font-size:14px}
+.compat b{color:rgba(255,255,255,.82);font:700 17px/1 "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.01em}
+
+/* Cifras */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:var(--radius);background:#fff;box-shadow:var(--shadow);margin-top:-1px}
+.stats>div{padding:28px 26px}.stats>div+div{border-left:1px solid var(--line)}
+.stats b{display:block;font:800 36px/1 "Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.03em;background:linear-gradient(135deg,#0a1c29,#0b8f7f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stats span{display:block;margin-top:8px;font-size:14.5px;color:var(--muted);line-height:1.45}
+.stats-sec{padding:64px 0 0}
+
+/* Secciones */
+.sec{padding:120px 0;scroll-margin-top:60px}.sec.alt{background:var(--bg)}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brand)}
+.kicker::before{content:"";width:18px;height:2px;border-radius:2px;background:currentColor}
+.head{max-width:720px;margin-bottom:56px}.head.center{margin-left:auto;margin-right:auto;text-align:center}.head.center .kicker::before{display:none}
+.head h2{font-size:46px;font-weight:800;margin-top:14px;letter-spacing:-.032em}
+.head p{font-size:18.5px;color:var(--muted);margin-top:18px;line-height:1.6}
+
+.cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.pain{padding:32px;transition:transform .2s ease,box-shadow .2s ease}.pain:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.icon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:var(--brand);background:linear-gradient(135deg,#e8f7f3,#d3f1ea);margin-bottom:22px}
+.pain h3{font-size:21px;font-weight:700}.pain p{color:var(--muted);margin-top:10px;font-size:15.5px}
+.pain .stat{margin-top:22px;padding-top:18px;border-top:1px dashed var(--line);font-size:13.5px;color:var(--faint)}
+
+/* Pasos */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;position:relative;counter-reset:s}
+.steps::before{content:"";position:absolute;top:27px;left:12%;right:12%;height:2px;background:linear-gradient(90deg,#14b39b,rgba(20,179,155,.15));z-index:0}
+.step{position:relative;z-index:1}
+.step .n{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;font:800 20px "Plus Jakarta Sans",Inter;color:#fff;
+  background:linear-gradient(135deg,#1bc7ab,#0b8f7f);box-shadow:0 0 0 8px var(--surface),0 12px 26px -10px rgba(11,143,127,.7)}
+.step .who{display:inline-block;margin-top:24px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--brand);background:var(--soft);padding:4px 10px;border-radius:99px}
+.step h3{font-size:20px;font-weight:700;margin-top:14px}.step p{color:var(--muted);margin-top:10px;font-size:15px}
+
+/* Calculadora */
+.calc{display:grid;grid-template-columns:1.05fr .95fr;overflow:hidden;border-radius:26px}
+.calc form{padding:44px;display:grid;gap:30px;align-content:start}
+.field{display:grid;gap:10px;font-size:14.5px;font-weight:600;color:var(--text)}
+.range-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.range-val{font:800 28px/1 "Plus Jakarta Sans",Inter;letter-spacing:-.02em;color:var(--text)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:99px;background:linear-gradient(90deg,#14b39b var(--p,30%),#e5e9ee var(--p,30%));outline:none;margin:6px 0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid #0b8f7f;box-shadow:0 4px 12px rgba(11,143,127,.35);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid #0b8f7f;box-shadow:0 4px 12px rgba(11,143,127,.35);cursor:pointer}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{font:600 14px Inter,sans-serif;border:0;background:none;color:var(--muted);padding:9px 16px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(6,18,27,.12)}
+.hint{font-size:13.5px;color:var(--faint);font-weight:400;line-height:1.5}
+.out{position:relative;padding:44px;color:#fff;background:radial-gradient(500px 300px at 100% 0%,rgba(47,208,181,.35),transparent 60%),linear-gradient(160deg,#0b2333,#06121b);display:grid;gap:18px;align-content:center}
+.out .lbl{font-size:14px;color:rgba(255,255,255,.66);font-weight:500}
+.out .big{font:800 64px/1 "Plus Jakarta Sans",Inter;letter-spacing:-.04em;margin-top:-4px}
+.out .rows{display:grid;gap:0;margin-top:6px;border-top:1px solid rgba(255,255,255,.1)}
+.out .row{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15px;color:rgba(255,255,255,.75)}
+.out .row b{color:#fff;font-weight:700}.out .row.net b{color:var(--mint)}
+.out .hint{color:rgba(255,255,255,.5)}
+
+/* Informe */
+.split{display:grid;grid-template-columns:.9fr 1.1fr;gap:72px;align-items:center}
+.list{display:grid;gap:18px;padding:0;margin:32px 0 0;list-style:none}
+.list li{display:flex;gap:14px;font-size:16px;color:var(--muted)}.list b{color:var(--text)}
+.list .ck{flex:none;width:26px;height:26px;border-radius:8px;background:var(--soft);color:var(--brand);display:grid;place-items:center;margin-top:1px}
+.browser{border-radius:18px;overflow:hidden;box-shadow:var(--shadow-lg);border:1px solid var(--line);background:#fff;transform:perspective(1600px) rotateY(-5deg) rotateX(2deg)}
+.bar{display:flex;align-items:center;gap:8px;padding:12px 16px;background:#f3f5f7;border-bottom:1px solid var(--line)}
+.bar i{width:11px;height:11px;border-radius:50%;background:#e2e6ea}.bar i:nth-child(1){background:#ff6058}.bar i:nth-child(2){background:#ffbd2e}.bar i:nth-child(3){background:#28c941}
+.bar span{margin-left:14px;flex:1;background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 12px;font-size:12px;color:var(--faint)}
+.rep{padding:26px;display:grid;gap:18px}
+.rep-top{display:flex;justify-content:space-between;align-items:center;gap:12px}.rep-top b{font-size:15.5px}
+.live{font-size:12px;font-weight:600;color:#15803d;background:#dcfce7;border-radius:99px;padding:4px 10px;display:inline-flex;gap:6px;align-items:center}
+.live::before{content:"";width:6px;height:6px;border-radius:50%;background:#16a34a}
+.rep-hero{display:grid;grid-template-columns:1fr 1.2fr;gap:18px;align-items:end;padding:20px;border-radius:14px;background:linear-gradient(135deg,#e8f7f3,#f5fbf9);border:1px solid #d3f1ea}
+.rep-hero .k{font-size:13px;color:var(--muted);font-weight:500}.rep-hero .v{font:800 40px/1.05 "Plus Jakarta Sans",Inter;letter-spacing:-.03em;color:var(--navy)}
+.rep-hero .s{font-size:13px;color:var(--brand);font-weight:600;margin-top:4px}
+.chart{display:flex;align-items:flex-end;gap:8px;height:90px}.chart div{flex:1;display:grid;gap:6px;justify-items:center;font-size:10.5px;color:var(--faint)}
+.chart span{width:100%;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,#2fd0b5,#0b8f7f)}
+.funnel{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.funnel div{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.funnel b{display:block;font:800 22px/1.1 "Plus Jakarta Sans",Inter}.funnel span{font-size:12.5px;color:var(--muted)}
+.pts{display:grid}.pts div{display:flex;justify-content:space-between;align-items:center;padding:10px 2px;border-top:1px solid var(--line);font-size:13.5px}
+.pts .p{display:flex;gap:10px;align-items:center}.pts .av{width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--brand);display:grid;place-items:center;font-size:11px;font-weight:700}
+.pts small{color:var(--faint)}.pts b{font-size:13.5px}
+
+/* Precios */
+.region{display:flex;justify-content:center;margin-bottom:40px}
+.prices{display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:960px;margin:0 auto}
+.price{padding:40px;display:grid;gap:22px;align-content:start;border-radius:26px;position:relative}
+.price .tag{justify-self:start;font-size:12.5px;font-weight:700;padding:5px 12px;border-radius:99px;background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.price h3{font-size:24px;font-weight:800}.price .desc{color:var(--muted);font-size:15px;margin-top:-12px}
+.amount{display:flex;align-items:baseline;gap:10px}.amount span{font:800 56px/1 "Plus Jakarta Sans",Inter;letter-spacing:-.04em}.amount small{font-size:15px;color:var(--muted)}
+.price ul{margin:0;padding:22px 0 0;list-style:none;display:grid;gap:13px;border-top:1px solid var(--line)}
+.price li{display:flex;gap:12px;font-size:15px}.price li svg{flex:none;color:var(--brand);margin-top:4px}
+.price.main{color:#fff;border:0;background:radial-gradient(500px 280px at 100% 0%,rgba(47,208,181,.35),transparent 60%),linear-gradient(165deg,#0c2535,#06121b);box-shadow:0 40px 80px -30px rgba(11,143,127,.55)}
+.price.main::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(160deg,rgba(111,240,213,.7),rgba(255,255,255,.05) 50%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.price.main .tag{background:var(--mint);color:var(--ink);border:0}.price.main .desc,.price.main .amount small{color:rgba(255,255,255,.62)}
+.price.main ul{border-color:rgba(255,255,255,.12)}.price.main li svg{color:var(--mint)}
+.note{text-align:center;margin-top:22px;font-size:14px;color:var(--faint)}
+
+/* Preguntas */
+.faq-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:72px;align-items:start}
+.faq-grid .head{margin-bottom:0;position:sticky;top:110px}
+.ask{margin-top:28px;padding:22px;border-radius:16px;background:var(--bg);border:1px solid var(--line);font-size:15px;color:var(--muted)}.ask b{display:block;color:var(--text);margin-bottom:4px}
+.faq{display:grid;gap:0;border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line);padding:4px 0}
+.faq summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:20px 0;font:700 18px/1.35 "Plus Jakarta Sans",Inter;letter-spacing:-.01em}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";flex:none;width:30px;height:30px;border-radius:50%;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%230b8f7f' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center no-repeat;transition:transform .25s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{padding:0 50px 22px 0;color:var(--muted);font-size:16px}
+
+/* Demo */
+.final{position:relative;overflow:hidden;background:var(--ink);color:#fff;padding:120px 0;isolation:isolate;scroll-margin-top:40px}
+.final::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(700px 400px at 15% 20%,rgba(20,179,155,.32),transparent 60%),radial-gradient(600px 400px at 90% 100%,rgba(36,99,235,.18),transparent 60%)}
+.final .split{grid-template-columns:1fr 1fr;align-items:start}
+.final h2{font-size:48px;font-weight:800;letter-spacing:-.035em}.final .lead{font-size:18.5px;color:rgba(255,255,255,.7);margin-top:20px;line-height:1.6}
+.final .list li{color:rgba(255,255,255,.75)}.final .list b{color:#fff}.final .list .ck{background:rgba(111,240,213,.12);color:var(--mint)}
+.formcard{background:#fff;color:var(--text);border-radius:24px;padding:36px;box-shadow:0 40px 80px -30px rgba(0,0,0,.6);display:grid;gap:16px}
+.formcard h3{font-size:22px;font-weight:800}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.formcard .field{font-size:13.5px;gap:7px}
+input:not([type=range]):not([type=checkbox]),select{width:100%;font:15px Inter,sans-serif;color:var(--text);background:#fff;border:1px solid #d9dfe6;border-radius:11px;padding:12px 14px;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus{outline:none;border-color:#14b39b;box-shadow:0 0 0 4px rgba(20,179,155,.15)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--muted);font-weight:400}.check input{margin-top:3px;accent-color:#0b8f7f}
+.flash{display:flex;gap:10px;padding:12px 14px;border-radius:12px;background:#fef2f2;color:#b91c1c;font-size:14px;font-weight:500}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.thanks{text-align:left}.thanks .ok{width:52px;height:52px;border-radius:16px;background:#dcfce7;color:#15803d;display:grid;place-items:center}
+.thanks p{color:var(--muted)}
+
+footer{background:var(--ink);color:rgba(255,255,255,.5);font-size:14px;border-top:1px solid rgba(255,255,255,.08)}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding-top:32px;padding-bottom:32px}
+footer a{color:rgba(255,255,255,.7)}footer .brand{font-size:16px}footer .brand .mark{width:28px;height:28px;border-radius:8px}
+
+.legal{max-width:760px;margin:0 auto;padding:140px 28px 80px}.legal h1{font-size:40px;font-weight:800;margin-bottom:8px}.legal h2{font-size:21px;margin:34px 0 10px}
+.legal p,.legal li{color:var(--muted)}.legal .faint{color:var(--faint)}
+body.solid .top{background:rgba(6,18,27,.92)}
+
+/* Aparición al hacer scroll (solo si hay JS) */
+.js .rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.js .rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.js .rv{opacity:1;transform:none;transition:none}.float,.typing span{animation:none}html{scroll-behavior:auto}}
+
+@media (max-width:1040px){.hero-grid,.split,.final .split,.faq-grid,.calc{grid-template-columns:1fr}.hero h1{font-size:50px}.visual{height:620px;max-width:520px;margin:0 auto;width:100%}
+.steps{grid-template-columns:1fr 1fr;row-gap:44px}.steps::before{display:none}.faq-grid .head{position:static}.top nav a:not(.btn){display:none}.browser{transform:none}
+.stats{grid-template-columns:1fr 1fr}.stats>div:nth-child(3){border-left:0}.stats>div:nth-child(n+3){border-top:1px solid var(--line)}}
+@media (max-width:680px){.wrap{padding:0 20px}.hero{padding-top:118px}.hero h1{font-size:38px}.hero .lead{font-size:17px}.cta .btn{width:100%}
+.visual{height:560px}.phone{width:280px;height:550px}.f-booked{left:0;top:96px}.f-rev{right:0;top:290px;width:180px}.f-resp{left:0;bottom:20px}
+.compat{gap:18px 26px;margin-top:56px}.sec,.final{padding:80px 0}.head{margin-bottom:40px}.head h2,.final h2{font-size:32px}.head p{font-size:17px}
+.cards3,.steps,.prices,.form-grid,.funnel{grid-template-columns:1fr}.calc form,.out,.price,.formcard{padding:26px}.out .big{font-size:48px}.amount span{font-size:46px}
+.stats b{font-size:28px}.stats>div{padding:22px 18px}.rep-hero{grid-template-columns:1fr}.faq summary{font-size:16.5px}.faq details p{padding-right:0}}
+</style><script>document.documentElement.classList.add('js')</script></head><body class="solid">
+<header class="top scrolled"><div class="wrap"><a class="brand" href="index.html"><span class="mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></span><span>Reactiva</span></a>
+<nav><a href="index.html#como-funciona">Cómo funciona</a><a href="index.html#calculadora">Calculadora</a><a href="index.html#precio">Precio</a><a href="index.html#preguntas">Preguntas</a><a class="btn btn-primary" href="index.html#demo">Pedir demo</a></nav></div></header>
+<main class="legal">
+<h1>Política de privacidad</h1><p class="faint">Formulario de solicitud de demo</p>
+<h2>Responsable</h2><p>el responsable de Reactiva. Contacto: <a href="mailto:claudiotorre199@gmail.com">claudiotorre199@gmail.com</a>.</p>
+<h2>Qué datos recogemos y para qué</h2><p>Nombre, clínica, ciudad, país, teléfono, correo y tamaño aproximado de su base de pacientes. Los usamos únicamente para contactarle, preparar la demo y, si lo solicita, enviarle una propuesta.</p>
+<h2>Base legal</h2><p>Su consentimiento al enviar el formulario y la aplicación de medidas precontractuales a petición suya.</p>
+<h2>Conservación</h2><p>Mientras exista interés mutuo y, como máximo, 12 meses desde el último contacto si no llega a ser cliente.</p>
+<h2>Destinatarios</h2><p>No cedemos sus datos a terceros. El servidor que aloja esta web actúa como encargado del tratamiento.</p>
+<h2>Sus derechos</h2><p>Puede acceder, rectificar, suprimir u oponerse al tratamiento escribiendo a <a href="mailto:claudiotorre199@gmail.com">claudiotorre199@gmail.com</a>. En España también puede reclamar ante la Agencia Española de Protección de Datos (aepd.es); en otros países, ante la autoridad de protección de datos correspondiente.</p>
+<h2>Datos de los pacientes de las clínicas</h2><p>Cuando una clínica contrata el servicio, Reactiva trata los datos de sus pacientes como encargado del tratamiento, según el contrato firmado con la clínica y solo para enviar las comunicaciones autorizadas.</p>
+</main>
+<footer><div class="wrap"><a class="brand" href="index.html"><span class="mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></span><span>Reactiva</span></a>
+<span>Reactivación de pacientes para clínicas dentales · España y Latinoamérica</span><a href="privacidad.html">Privacidad</a></div></footer>
+<script>
+const top_=document.querySelector('.top');const onS=()=>top_.classList.toggle('scrolled',document.body.classList.contains('solid')||scrollY>20);onS();addEventListener('scroll',onS,{passive:true});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+</script>
+</body></html>
