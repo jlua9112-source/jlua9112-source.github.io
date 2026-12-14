@@ -1,0 +1,376 @@
+import { buscar, codigo, limpio } from './buscar.js';
+/* global qrcode, jsQR */
+// En la demostración pública no hay servidor: local.js guarda todo en el navegador.
+const LOCAL = globalThis.INVENTARIO_LOCAL, BASE = location.href.split('#')[0];
+const $ = (i) => document.getElementById(i), V = $('v');
+const e = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fecha = (f) => new Date(f).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' });
+const ICONOS = {
+  caja: 'M3 7.5 12 3l9 4.5v9L12 21l-9-4.5zM3 7.5l9 4.5 9-4.5M12 12v9', qr: 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16',
+  alerta: 'M12 4 2.8 19.5h18.4zM12 10v4M12 17v.01', ajustes: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', gente: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.4-3.6 3-5.5 6.500-5.500s6.100 1.900 6.500 5.500M16 4.500a3.500 3.500 0 0 1 0 6.200M18 14.800c2 .7 3.200 2.500 3.500 5.200',
+  reloj: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.500 2', etiqueta: 'M4 4h8l8.500 8.500-8 8L4 12zM8 8v.01', lupa: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4.500 4.500',
+  mas: 'M12 5v14M5 12h14', menos: 'M5 12h14', cerrar: 'M6 6l12 12M18 6 6 18', baja: 'M12 4v11M7 11l5 5 5-5M5 20h14', izq: 'M15 5l-7 7 7 7', der: 'M9 5l7 7-7 7',
+  reinicia: 'M4 9h10a5.500 5.500 0 0 1 0 11H9M8 5 4 9l4 4', salir: 'M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M10 12h10M16 8l4 4-4 4', lapiz: 'M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19zM14 6.500l3.500 3.500', cuenta: 'M5 12.500l4.500 4.500L19 7', impresora: 'M7 8V4h10v4M7 17H4V9h16v8h-3M7 14h10v6H7z',
+};
+const ico = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONOS[n]}"/></svg>`;
+const volver = (atr) => `<button type="button" class="volver np" ${atr}>${ico('izq')}Volver</button>`;
+const codigoQr = (p) => { const q = qrcode(0, 'M'); q.addData(`${BASE}#p=${codigo(p.id)}`); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); };
+// La marca del medidor queda en el mínimo, a un tercio del largo.
+const estado = (p) => p.cant < p.min ? ['falta', 'Reponer'] : p.cant < p.min * 1.5 ? ['justo', 'Justo'] : ['', 'Bien'];
+const nivel = (p) => `<svg class="niv ${estado(p)[0]}" viewBox="0 0 99 8" preserveAspectRatio="none" aria-hidden="true"><rect width="${Math.min(99, Math.round(33 * p.cant / Math.max(1, p.min)))}" height="8"/><line x1="33" x2="33" y1="0" y2="8"/></svg>`;
+const tag = (p) => `<span class="tag ${estado(p)[0]}">${estado(p)[1]}</span>`;
+
+let filtro = 'todos';
+let D = null, vista = '', actual = null, consulta = '', camara = null, vivo = null, ocupado = false, foto = '', pedido = 0, aviso;
+const admin = () => D?.yo.rol === 'admin', busca = (id) => D?.productos.find((p) => p.id === id);
+
+function avisa(m) {
+  $('msg').textContent = m; $('msg').classList.add('ver');
+  clearTimeout(aviso); aviso = setTimeout(() => $('msg').classList.remove('ver'), 3500);
+}
+
+async function api(ruta, metodo = 'GET', c) {
+  if (LOCAL) return LOCAL.pide(ruta, metodo, c);
+  let r;
+  try {
+    r = await fetch('/api/' + ruta, { method: metodo, headers: metodo === 'GET' ? {} : { 'content-type': 'application/json', 'x-inventario': '1' }, body: c && JSON.stringify(c), signal: AbortSignal.timeout(15000) });
+  } catch { throw Object.assign(new Error('Sin conexión. Intente otra vez: no se contará doble.'), { red: true }); }
+  const j = await r.json().catch(() => ({ error: 'Respuesta no válida.' }));
+  if (r.status === 401 && D) fuera();
+  if (!r.ok) throw Object.assign(new Error(j.error), { estado: r.status });
+  return j;
+}
+
+// randomUUID no existe en páginas http de la red local.
+function nuevoId() {
+  const h = [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return h.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+}
+// Si la red falla a mitad, el reintento conserva su número y el servidor lo cuenta una sola vez.
+const pendientes = new Map();
+async function enviar(ruta, metodo, c, conOp = false) {
+  if (ocupado) return null;
+  ocupado = true;
+  const k = ruta + JSON.stringify(c);
+  if (conOp) {
+    if (!pendientes.has(k)) pendientes.set(k, nuevoId());
+    c = { ...c, op: pendientes.get(k) };
+  }
+  try {
+    const r = await api(ruta, metodo, c);
+    pendientes.delete(k);
+    await cargar().catch(() => {});
+    return r;
+  } catch (x) {
+    if (!x.red) pendientes.delete(k);
+    avisa(x.message);
+    if (x.estado === 409 && D) await cargar().catch(() => {});
+    return null;
+  } finally { setTimeout(() => { ocupado = false; }, 250); }
+}
+
+async function cargar() {
+  const n = ++pedido, d = await api('estado');
+  if (n !== pedido) return; // ya se pidió una versión más nueva
+  D = d; cuentaDefectos();
+  if (vista === 'productos') pintaLista();
+  else if (vista === 'defectos') pintaDefectos();
+  else if (vista === 'ficha') {
+    const p = busca(actual);
+    if (p) pintaFicha(p); else { avisa('Este producto fue retirado.'); ir('productos'); }
+  }
+}
+function conectar() {
+  if (LOCAL) { $('yo').innerHTML = '<strong>Demostración</strong><span>Datos inventados</span>'; return LOCAL.alCambiar(() => cargar().catch(() => {})); }
+  vivo?.close(); vivo = new EventSource('/api/eventos');
+  const pone = (b) => {
+    if (!D) return;
+    $('yo').innerHTML = `<strong>${e(D.yo.usuario)}</strong><span class="vivo ${b ? '' : 'corte'}">${admin() ? 'Administrador' : 'Operador'}, ${b ? 'en vivo' : 'reconectando'}</span>`;
+  };
+  vivo.onopen = () => pone(true);
+  vivo.onmessage = () => cargar().catch(() => {});
+  vivo.onerror = () => { pone(false); if (D) api('estado').catch(() => {}); };
+}
+function apaga() { camara?.getTracks().forEach((p) => p.stop()); camara = null; }
+function fuera() {
+  apaga(); vivo?.close(); D = null; vista = ''; consulta = '';
+  $('nav').hidden = $('salir').hidden = true; $('yo').textContent = ''; filtro = 'todos'; document.body.classList.add('fuera');
+  pantallaEntrar();
+}
+const MADRE = { ficha: 'productos', nuevo: 'productos', editar: 'productos', contar: 'productos', reportar: 'defectos', etiquetas: 'admin', historial: 'admin', usuarios: 'admin' };
+function ir(v, arg) {
+  apaga(); vista = v; actual = arg; foto = ''; P[v](arg);
+  $('nav').querySelectorAll('button').forEach((b) => [vista, MADRE[vista]].includes(b.dataset.ir) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  scrollTo(0, 0);
+}
+const formu = (id, f) => { $(id).onsubmit = (v) => { v.preventDefault(); f((i) => $(i).value.trim(), v.submitter); }; };
+
+async function pantallaEntrar() {
+  const { configurar, demo } = await api('inicio').catch(() => ({}));
+  V.innerHTML = `<section class="lema"><div class="marca">${document.querySelector('.marca').innerHTML}</div><h2>Sepa qué hay en su bodega, ahora mismo.</h2>
+<div class="etiqueta" aria-hidden="true">${codigoQr({ id: 1 })}<div><b>P001</b>Cada producto con<br>su propio código QR</div></div></section>
+<div class="acceso">${demo ? `<div class="prueba"><h3>Probar la demostración</h3><p class="suave">Entre con un toque. Los datos son inventados.</p><button class="b" data-demo="admin">Entrar como administrador</button><button class="b s" data-demo="bodega">Entrar como operador</button></div>` : ''}
+<form id="fl"><h3>${configurar ? 'Crear el administrador' : 'Entrar con su cuenta'}</h3>
+${configurar ? '<label for="co">Código de instalación</label><input id="co" required autocomplete="off">' : ''}
+<label for="us">Usuario</label><input id="us" required autocomplete="username" autocapitalize="none">
+<label for="cl">Contraseña</label><input id="cl" type="password" required ${configurar ? 'minlength="10" autocomplete="new-password"' : 'autocomplete="current-password"'}>
+<p class="mal" id="er" role="alert"></p><button class="b ${demo ? 's' : ''}">${configurar ? 'Crear' : 'Entrar'}</button></form></div>`;
+  const intenta = async (b, f) => {
+    b.disabled = true;
+    try { await f(); await empezar(); } catch (x) { if ($('er')) { $('er').textContent = x.message; b.disabled = false; } }
+  };
+  V.querySelectorAll('[data-demo]').forEach((b) => { b.onclick = () => intenta(b, () => api('demo', 'POST', { usuario: b.dataset.demo })); });
+  $('fl').onsubmit = (v) => {
+    v.preventDefault(); const usuario = $('us').value, contrasena = $('cl').value;
+    intenta(v.submitter, async () => {
+      if (configurar) await api('configurar', 'POST', { codigo: $('co').value.trim(), usuario, contrasena });
+      await api('entrar', 'POST', { usuario, contrasena });
+    });
+  };
+}
+async function empezar() {
+  D = await api('estado'); document.body.classList.remove('fuera'); $('salir').innerHTML = ico(LOCAL ? 'reinicia' : 'salir'); $('salir').hidden = $('nav').hidden = false;
+  $('nav').innerHTML = [['productos', 'Productos', 'caja'], ['escanear', 'Escanear', 'qr'], ['defectos', 'Defectos', 'alerta'], ...(LOCAL ? [['etiquetas', 'Etiquetas', 'etiqueta']] : admin() ? [['admin', 'Administrar', 'ajustes', 'chico'], ...SECCIONES.map((x) => [...x, 'grande'])] : [])].map(([k, t, i, c = '']) => `<button data-ir="${k}" class="${c}">${ico(i)}${t}</button>`).join('');
+  cuentaDefectos();
+  conectar(); desdeEnlace();
+}
+const SECCIONES = [['usuarios', 'Usuarios', 'gente'], ['historial', 'Historial', 'reloj'], ['etiquetas', 'Etiquetas QR', 'etiqueta']];
+function cuentaDefectos() {
+  const b = $('nav').querySelector('[data-ir=defectos]'), n = D.defectos.filter((d) => !d.resuelto).length; if (!b) return;
+  b.querySelector('b')?.remove(); if (n) b.insertAdjacentHTML('beforeend', `<b aria-label="${n} pendientes">${n}</b>`);
+}
+function desdeEnlace() {
+  const m = location.hash.match(/^#p=P?(\d+)$/i), p = m && busca(+m[1]);
+  if (p) ir('ficha', p.id); else ir('productos');
+}
+
+// Resalta lo escrito sin tocar las tildes del nombre.
+function marca(nombre) {
+  const t = limpio(consulta).split(' ').filter(Boolean);
+  return nombre.split(/(\s+)/).map((w) => {
+    const x = limpio(w), h = t.find((k) => x.startsWith(k));
+    return h && x.length === w.length ? `<mark>${e(w.slice(0, h.length))}</mark>${e(w.slice(h.length))}` : e(w);
+  }).join('');
+}
+const sugerencias = (lista) => limpio(consulta) ? lista.filter((p) => limpio(p.nombre) !== limpio(consulta)).slice(0, 4) : [];
+
+function pintaLista() {
+  const r = buscar(D.productos, consulta), grupos = { todos: () => true, reponer: (p) => p.cant < p.min, bien: (p) => p.cant >= p.min }, lista = r.lista.filter(grupos[filtro]);
+  $('limpia').hidden = !consulta;
+  $('suger').hidden = !sugerencias(r.lista).length;
+  $('suger').innerHTML = sugerencias(r.lista).map((p) => `<button data-completa="${e(p.nombre)}">${marca(p.nombre)}</button>`).join('');
+  $('filtros').innerHTML = [['todos', 'Todos'], ['reponer', 'Por reponer'], ['bien', 'Con stock']].map(([k, t]) => `<button data-filtro="${k}" aria-pressed="${k === filtro}">${t} <b>${r.lista.filter(grupos[k]).length}</b></button>`).join('');
+  $('cuenta').textContent = consulta && r.aproximado && lista.length ? '¿Quiso decir…?' : '';
+  $('nada').hidden = !!lista.length;
+  $('nada').textContent = consulta ? `No hay productos con «${consulta}» aquí.` : filtro === 'reponer' ? 'Nada por reponer. Todo está sobre el mínimo.' : 'Todavía no hay productos aquí.';
+  $('lista').hidden = !lista.length;
+  $('lista').innerHTML = lista.slice(0, 200).map((p) => `<li><button class="item prod" data-ficha="${p.id}"><span class="cod">${codigo(p.id)}</span><span class="pn">${marca(p.nombre)}<small><span class="cm">${codigo(p.id)}, </span>${marca(p.lugar)}</small></span>${nivel(p)}<span class="n">${p.cant}</span>${tag(p)}</button></li>`).join('');
+}
+async function pintaFicha(p) {
+  $('c').textContent = p.cant; $('nom').textContent = p.nombre; $('det').textContent = `${codigo(p.id)}, ${p.lugar}`;
+  $('niv').innerHTML = `${nivel(p)}<div class="pie"><span>Mínimo: ${p.min}</span>${tag(p)}</div>`;
+  const m = await api(`productos/${p.id}/movimientos`).catch(() => null);
+  if (!m || vista !== 'ficha' || actual !== p.id) return;
+  $('movs').innerHTML = m.map((x) => `<li class="item"><span>${e(x.accion)}<small>${fecha(x.fecha)}, ${e(x.usuario)}</small></span><span class="n ${x.n > 0 ? 'mas' : 'menos'}">${x.n > 0 ? '+' : x.n < 0 ? '−' : ''}${Math.abs(x.n) || ''}</span></li>`).join('');
+}
+function pintaDefectos() {
+  $('defs').innerHTML = D.defectos.map((d) => `<article class="panel def">${d.foto ? `<img class="foto" loading="lazy" src="${LOCAL ? e(d.foto) : `/api/defectos/${d.id}/foto`}" alt="Foto del defecto en ${e(d.nombre)}">` : ''}<div><span class="tag ${d.resuelto ? '' : 'falta'}">${d.resuelto ? 'Resuelto' : 'Pendiente'}</span><strong>${e(d.nombre)}</strong><small>${d.cant} ${d.cant === 1 ? 'unidad' : 'unidades'}, ${e(d.tipo.toLowerCase())}<br>${fecha(d.fecha)}, ${e(d.usuario)}</small><p>${e(d.nota)}</p>${admin() ? `<button class="b s" data-resuelve="${d.id}" data-a="${d.resuelto ? 0 : 1}">${d.resuelto ? 'Volver a abrir' : ico('cuenta') + 'Marcar resuelto'}</button>` : ''}</div></article>`).join('') || '<p class="vacio">No hay defectos registrados.</p>';
+}
+const campos = (p = {}) => `<label for="a">Nombre</label><input id="a" maxlength="80" required autocomplete="off" value="${e(p.nombre)}"><p id="parecidos" class="suave" role="status"></p>
+<label for="l">Ubicación</label><input id="l" maxlength="80" required list="lugares" value="${e(p.lugar)}"><datalist id="lugares">${[...new Set(D.productos.map((x) => x.lugar))].map((x) => `<option value="${e(x)}">`).join('')}</datalist>`;
+function vigilaNombre(id) {
+  $('a').oninput = () => {
+    const q = $('a').value, r = limpio(q).length > 2 ? buscar(D.productos.filter((p) => p.id !== id), q).lista.slice(0, 3) : [];
+    $('parecidos').textContent = r.length ? 'Ya existe algo parecido: ' + r.map((p) => `${p.nombre} (${codigo(p.id)})`).join(', ') : '';
+  };
+}
+
+const P = {
+  productos() {
+    V.innerHTML = `<div class="cab"><h2>Productos</h2>${admin() ? `<div class="fila"><button class="b s" data-csv="p">${ico('baja')}Excel</button><button class="b" data-ir="nuevo">${ico('mas')}Agregar</button></div>` : ''}</div>
+<div class="busca">${ico('lupa')}<input id="q" type="text" aria-label="Buscar por nombre, código o ubicación" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="80" placeholder="Nombre, código o ubicación"><button id="limpia" aria-label="Borrar búsqueda" hidden>${ico('cerrar')}</button></div>
+<div class="suger" id="suger" role="group" aria-label="Sugerencias" hidden></div><div class="filtros" id="filtros" role="group" aria-label="Filtrar"></div><p id="cuenta" class="suave" role="status"></p><ul class="lista" id="lista"></ul><p class="vacio" id="nada" role="status" hidden></p>`;
+    const q = $('q'), pon = (t) => { q.value = consulta = t; pintaLista(); };
+    pon(consulta);
+    q.oninput = () => { consulta = q.value; pintaLista(); };
+    q.onkeydown = (v) => {
+      const r = buscar(D.productos, consulta).lista, s = sugerencias(r)[0];
+      if (v.key === 'Tab' && !v.shiftKey && s) { v.preventDefault(); pon(s.nombre); }
+      else if (v.key === 'Enter' && consulta && r.length) ir('ficha', r[0].id);
+      else if (v.key === 'Escape') pon('');
+    };
+    $('limpia').onclick = () => { pon(''); q.focus(); };
+  },
+  ficha(id) {
+    const p = busca(id);
+    if (!p) { avisa('Ese código no está en el inventario.'); return ir('productos'); }
+    V.innerHTML = `${volver('data-ir="productos"')}<div class="dos"><div><section class="panel stock"><div><div class="quien"><div><h2 id="nom"></h2><small id="det"></small></div>${codigoQr(p)}</div>
+<div class="cant"><button class="b s" data-mov="-1" aria-label="Sacar uno">${ico('menos')}</button><strong id="c" aria-live="polite"></strong><button class="b" data-mov="1" aria-label="Agregar uno">${ico('mas')}</button></div><div id="niv"></div></div>
+<form id="fm"><label for="x">Mover varios</label><div class="entrada"><input id="x" type="number" min="1" max="99999" step="1" inputmode="numeric" placeholder="Cantidad" required><button class="b" value="1">Entran</button><button class="b s" value="-1">Salen</button></div></form></section>
+<div class="fila"><button class="b r" data-reportar="${id}">${ico('alerta')}Reportar un defecto</button>${admin() ? `<button class="b s" data-editar="${id}">${ico('lapiz')}Editar</button><button class="b s" data-contar="${id}">Corregir conteo</button><button class="b s" data-retirar="${id}">Retirar</button>` : ''}</div></div>
+<section><h3>Últimos movimientos</h3><ul class="lista" id="movs"></ul></section></div>`;
+    pintaFicha(p);
+    const mueve = async (n) => {
+      const r = await enviar(`productos/${id}/mover`, 'POST', { n }, true);
+      if (!r) return;
+      if ($('x')) $('x').value = '';
+      avisa(`${n > 0 ? 'Entraron' : 'Salieron'} ${Math.abs(n)}. Quedan ${r.cant}.`);
+    };
+    V.querySelectorAll('[data-mov]').forEach((b) => { b.onclick = () => mueve(+b.dataset.mov); });
+    formu('fm', (g, b) => mueve(+g('x') * +b.value));
+  },
+  nuevo() {
+    V.innerHTML = `${volver('data-ir="productos"')}<div class="cab"><h2>Agregar producto</h2></div><form class="panel" id="fn">${campos()}<label for="k">Cantidad</label><input id="k" type="number" min="0" max="999999" step="1" required><label for="m">Mínimo antes de reponer</label><input id="m" type="number" min="0" max="999999" step="1" value="5" required><div class="fila"><button class="b">Guardar</button><button type="button" class="b s" data-ir="productos">Cancelar</button></div></form>`;
+    vigilaNombre();
+    formu('fn', async (g) => {
+      const r = await enviar('productos', 'POST', { nombre: g('a'), lugar: g('l'), cant: +g('k'), min: +g('m') });
+      if (r) { ir('ficha', r.id); avisa('Producto guardado.'); }
+    });
+  },
+  editar(id) {
+    const p = busca(id); let version = p.version;
+    V.innerHTML = `${volver(`data-ficha="${id}"`)}<div class="cab"><h2>Editar producto</h2></div><form class="panel" id="fn">${campos(p)}<label for="m">Mínimo antes de reponer</label><input id="m" type="number" min="0" max="999999" step="1" value="${p.min}" required><div class="fila"><button class="b">Guardar</button><button type="button" class="b s" data-ficha="${id}">Cancelar</button></div></form>`;
+    vigilaNombre(id);
+    formu('fn', async (g) => {
+      const antes = version, r = await enviar(`productos/${id}`, 'PUT', { nombre: g('a'), lugar: g('l'), min: +g('m'), version });
+      if (r) { ir('ficha', id); return avisa('Cambios guardados.'); }
+      const n = busca(id); if (!n || !$('a')) return;
+      version = n.version;
+      if (version !== antes) { $('a').value = n.nombre; $('l').value = n.lugar; $('m').value = n.min; }
+    });
+  },
+  contar(id) {
+    const p = busca(id); let version = p.version;
+    V.innerHTML = `${volver(`data-ficha="${id}"`)}<div class="cab"><h2>Corregir conteo</h2></div><form class="panel" id="fn"><p>${e(p.nombre)}. El sistema dice <strong id="dice">${p.cant}</strong>.</p><label for="k">Cantidad real contada</label><input id="k" type="number" min="0" max="999999" step="1" required><label for="no">Motivo</label><input id="no" maxlength="200" required placeholder="Ej.: conteo de fin de mes"><div class="fila"><button class="b">Guardar</button><button type="button" class="b s" data-ficha="${id}">Cancelar</button></div></form>`;
+    formu('fn', async (g) => {
+      const r = await enviar(`productos/${id}/contar`, 'POST', { cant: +g('k'), nota: g('no'), version }, true);
+      if (r) { ir('ficha', id); return avisa('Conteo corregido.'); }
+      const n = busca(id); if (n && $('dice')) { version = n.version; $('dice').textContent = n.cant; }
+    });
+  },
+  escanear() {
+    V.innerHTML = `<div class="cab"><h2>Escanear</h2></div><div class="visor"><video id="cam" playsinline muted></video></div><p id="ayuda" role="status">Apunte al código QR del producto.</p><form id="fe"><label for="cod">O escriba el código</label><input id="cod" placeholder="P001" autocapitalize="characters" autocomplete="off" required><div class="fila"><button class="b">Buscar</button></div></form>`;
+    formu('fe', (g) => {
+      const m = g('cod').match(/^P?0*(\d+)$/i);
+      if (m && busca(+m[1])) ir('ficha', +m[1]); else avisa('Ese código no está en el inventario.');
+    });
+    abreCamara();
+  },
+  defectos() {
+    V.innerHTML = `<div class="cab"><h2>Defectos</h2><button class="b" data-reportar="0">${ico('mas')}Reportar</button></div><div id="defs" class="rejilla"></div>`;
+    pintaDefectos();
+  },
+  reportar(id) {
+    V.innerHTML = `${volver('data-ir="defectos"')}<div class="cab"><h2>Reportar un defecto</h2></div><form class="panel" id="fd"><label for="p">Producto</label><select id="p">${D.productos.map((p) => `<option value="${p.id}" ${p.id === id ? 'selected' : ''}>${e(p.nombre)}</option>`).join('')}</select>
+<label for="ti">Problema</label><select id="ti"><option>Dañado</option><option>Vencido</option><option>Incompleto</option><option>No corresponde al pedido</option></select>
+<label for="ca">Unidades afectadas</label><input id="ca" type="number" min="1" max="99999" step="1" value="1" required><label class="check"><input id="de" type="checkbox"> Sacarlas del inventario</label>
+<label for="no">Detalle</label><textarea id="no" rows="3" maxlength="400" required></textarea><label for="fo">Foto</label><input id="fo" type="file" accept="image/*" capture="environment"><img id="pre" class="foto" alt="Vista previa de la foto" hidden>
+<div class="fila"><button class="b" id="gd">Guardar reporte</button><button type="button" class="b s" data-ir="defectos">Cancelar</button></div></form>`;
+    $('fo').onchange = async (v) => {
+      const a = v.target.files[0]; foto = ''; $('pre').hidden = true;
+      if (!a) return;
+      const boton = $('gd'); boton.disabled = true;
+      try {
+        const im = await createImageBitmap(a), r = Math.min(1, 1200 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+        c.width = im.width * r; c.height = im.height * r; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        const lista = c.toDataURL('image/jpeg', 0.72);
+        if (boton.isConnected) { foto = lista; $('pre').src = foto; $('pre').hidden = false; }
+      } catch { avisa('No se pudo leer la foto. Pruebe con otra.'); }
+      boton.disabled = false;
+    };
+    formu('fd', async (g) => {
+      const r = await enviar('defectos', 'POST', { productoId: +g('p'), tipo: g('ti'), cant: +g('ca'), nota: g('no'), descontar: $('de').checked, foto }, true);
+      if (r) { ir('defectos'); avisa('Reporte guardado.'); }
+    });
+  },
+  admin() {
+    V.innerHTML = `<div class="cab"><h2>Administrar</h2></div><ul class="lista menu">${SECCIONES.map(([k, t, i]) => `<li><button class="item" data-ir="${k}">${ico(i)}${t}${ico('der')}</button></li>`).join('')}</ul>`;
+  },
+  async usuarios() {
+    V.innerHTML = '<h2>Usuarios</h2><p>Cargando…</p>';
+    const u = await api('usuarios').catch((x) => { avisa(x.message); return []; });
+    if (vista !== 'usuarios') return;
+    V.innerHTML = `<div class="cab"><h2>Usuarios</h2></div><div class="dos"><ul class="lista">${u.map((x) => `<li class="item"><span>${e(x.usuario)}<small>${x.rol === 'admin' ? 'Administrador' : 'Operador'} · ${x.activo ? 'Activo' : 'Bloqueado'}</small></span>${x.usuario === D.yo.usuario ? '<span class="suave">Usted</span>' : `<button class="b s" data-activa="${x.id}" data-a="${x.activo ? 0 : 1}">${x.activo ? 'Bloquear' : 'Activar'}</button>`}</li>`).join('')}</ul>
+<div><h3>Crear usuario</h3><form class="panel" id="fu"><label for="us">Usuario</label><input id="us" required autocomplete="off" autocapitalize="none"><label for="ro">Permiso</label><select id="ro"><option value="operador">Operador</option><option value="admin">Administrador</option></select><p class="suave">El operador mueve stock y reporta defectos. El administrador puede todo.</p><label for="cl">Contraseña, mínimo 10 caracteres</label><input id="cl" type="password" minlength="10" required autocomplete="new-password"><div class="fila"><button class="b">Crear usuario</button></div></form>
+<h3 class="sep">Cambiar contraseña</h3><form class="panel" id="fc"><label for="cu">Usuario</label><select id="cu">${u.map((x) => `<option value="${x.id}">${e(x.usuario)}</option>`).join('')}</select><label for="cn">Contraseña nueva</label><input id="cn" type="password" minlength="10" required autocomplete="new-password"><div class="fila"><button class="b">Cambiar</button></div></form></div></div>`;
+    formu('fu', async (g) => {
+      if (await enviar('usuarios', 'POST', { usuario: g('us'), rol: g('ro'), contrasena: $('cl').value })) { ir('usuarios'); avisa('Usuario creado.'); }
+    });
+    formu('fc', async (g) => {
+      if (await enviar(`usuarios/${g('cu')}`, 'PUT', { contrasena: $('cn').value }) && D) { ir('usuarios'); avisa('Contraseña cambiada. Se cerraron sus sesiones.'); }
+    });
+  },
+  async historial() {
+    V.innerHTML = '<h2>Historial</h2><p>Cargando…</p>';
+    const h = await api('historial').catch((x) => { avisa(x.message); return []; });
+    if (vista !== 'historial') return;
+    V.innerHTML = `<div class="cab"><div><h2>Historial</h2><p class="suave">Quién hizo qué. No se puede editar ni borrar desde el programa.</p></div><button class="b s" id="hc">${ico('baja')}Excel</button></div><div class="busca">${ico('lupa')}<input id="fh" aria-label="Filtrar el historial" autocomplete="off" placeholder="Usuario, producto o acción"></div><div class="tabla panel"><table><thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Cambio</th></tr></thead><tbody id="hb"></tbody></table></div>`;
+    const pinta = () => {
+      const q = limpio($('fh').value).split(' ');
+      $('hb').innerHTML = h.filter((x) => { const t = limpio(`${x.usuario} ${x.accion} ${x.nombre ?? ''} ${x.nota}`); return q.every((k) => t.includes(k)); }).slice(0, 200)
+        .map((x) => `<tr><td>${fecha(x.fecha)}</td><td>${e(x.usuario)}</td><td>${e(x.accion)}<small>${e([x.nombre, x.nota].filter(Boolean).join(' · '))}</small></td><td>${x.n > 0 ? '+' : ''}${x.n || ''}</td></tr>`).join('');
+    };
+    pinta(); $('fh').oninput = pinta;
+    $('hc').onclick = () => csv('historial.csv', [['Fecha', 'Usuario', 'Acción', 'Producto', 'Cambio', 'Queda', 'Nota'], ...h.map((x) => [fecha(x.fecha), x.usuario, x.accion, x.nombre ?? '', x.n, x.queda ?? '', x.nota])]);
+  },
+  etiquetas() {
+    V.innerHTML = `<div class="cab np"><div><h2>Etiquetas QR</h2><p class="suave">Imprima, recorte y pegue cada código en su estante.</p></div><button class="b" data-imprime="1">${ico('impresora')}Imprimir</button></div><div class="et">${D.productos.map((p) => `<div>${codigoQr(p)}<span>${codigo(p.id)}</span>${e(p.nombre)}</div>`).join('')}</div>`;
+  },
+};
+
+async function abreCamara() {
+  const vi = $('cam');
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    if (!vi.isConnected) return s.getTracks().forEach((x) => x.stop());
+    camara = s; vi.srcObject = s; await vi.play();
+  } catch {
+    if (vi.isConnected) { vi.hidden = true; $('ayuda').textContent = 'No se pudo abrir la cámara aquí. Escanee con la cámara normal del celular o escriba el código.'; }
+    return;
+  }
+  const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); let visto = '';
+  (function lee() {
+    if (!vi.isConnected || !camara) return;
+    if (vi.videoWidth) {
+      const r = Math.min(1, 640 / vi.videoWidth); c.width = vi.videoWidth * r; c.height = vi.videoHeight * r; x.drawImage(vi, 0, 0, c.width, c.height);
+      const q = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+      if (q && q.data !== visto) {
+        visto = q.data; const m = q.data.match(/(?:#p=|^)P(\d+)$/);
+        if (m && busca(+m[1])) return ir('ficha', +m[1]);
+        avisa('Ese QR no es de este inventario.');
+      }
+    }
+    setTimeout(lee, 150);
+  })();
+}
+// El apóstrofo evita que Excel ejecute una fórmula escrita por otra persona.
+function csv(nombre, filas) {
+  const c = (s) => '"' + (typeof s !== 'number' && /^[=+\-@\t\r]/.test(s) ? "'" + s : String(s)).replace(/"/g, '""') + '"';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + filas.map((r) => r.map(c).join(';')).join('\r\n')], { type: 'text/csv' }));
+  a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+document.addEventListener('click', async (v) => {
+  const b = v.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (b.id === 'salir' && LOCAL) { if (confirm('¿Borrar sus cambios y volver a los datos de ejemplo?')) { LOCAL.reinicia(); consulta = ''; filtro = 'todos'; await cargar(); ir('productos'); } }
+  else if (b.id === 'salir') { await api('salir', 'POST', {}).catch(() => {}); if (D) fuera(); }
+  else if (d.ir) ir(d.ir);
+  else if (d.ficha) ir('ficha', +d.ficha);
+  else if (d.reportar) ir('reportar', +d.reportar);
+  else if (d.editar) ir('editar', +d.editar);
+  else if (d.contar) ir('contar', +d.contar);
+  else if (d.filtro) { filtro = d.filtro; pintaLista(); $('filtros').querySelector('[aria-pressed=true]').focus(); }
+  else if (d.completa) { $('q').value = consulta = d.completa; pintaLista(); $('q').focus(); }
+  else if (d.imprime) print();
+  else if (d.csv) csv('inventario.csv', [['Código', 'Producto', 'Ubicación', 'Cantidad', 'Mínimo', 'Estado'], ...D.productos.map((p) => [codigo(p.id), p.nombre, p.lugar, p.cant, p.min, p.cant < p.min ? 'Reponer' : 'Bien'])]);
+  else if (d.resuelve) enviar(`defectos/${d.resuelve}/resolver`, 'POST', { resuelto: d.a === '1' });
+  else if (d.activa) { if (await enviar(`usuarios/${d.activa}`, 'PUT', { activo: d.a === '1' })) ir('usuarios'); }
+  else if (d.retirar && confirm('¿Retirar este producto? Su historial se conserva.')) {
+    if (await enviar(`productos/${d.retirar}/retirar`, 'POST', {})) { if (vista === 'ficha') ir('productos'); avisa('Producto retirado.'); }
+  }
+});
+addEventListener('hashchange', () => { if (D) desdeEnlace(); });
+addEventListener('pagehide', apaga);
+empezar().catch(() => pantallaEntrar());
