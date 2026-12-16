@@ -112,6 +112,18 @@ button.prod:hover{background:#f6faf8}
 .entrada{display:grid;grid-template-columns:1fr auto auto;gap:8px}
 .entrada .b{min-height:48px;padding:0 14px}
 
+/* Resumen y pedido */
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:24px}
+.kpi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:16px;border:1px solid var(--linea);border-radius:var(--r);background:var(--papel);box-shadow:var(--sombra);text-align:left}
+.kpi:not(:disabled):hover{border-color:#9dafa6}.kpi:disabled{cursor:default}
+.kpi b{font-size:40px;line-height:1.05;font-weight:700;font-stretch:88%;font-variant-numeric:tabular-nums}
+.kpi span{font-size:14px;color:var(--suave)}
+.kpi.falta{border-color:#e7b9af;background:linear-gradient(var(--rosa),var(--papel) 70%)}.kpi.falta b{color:var(--rojo)}
+.atajos{margin-top:22px}
+.pedido label{margin:0;font-weight:600}.pedido input{width:96px;flex:none;text-align:right;font-size:18px;font-weight:700}
+a.b{text-decoration:none}
+@media(min-width:900px){.kpis{grid-template-columns:repeat(4,1fr)}.atajos{display:none}}
+
 /* Defectos, etiquetas, historial */
 .rejilla{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
 .def{padding:0;overflow:hidden;display:flex;flex-direction:column}

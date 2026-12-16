@@ -11,6 +11,7 @@ const ICONOS = {
   reloj: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.500 2', etiqueta: 'M4 4h8l8.500 8.500-8 8L4 12zM8 8v.01', lupa: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4.500 4.500',
   mas: 'M12 5v14M5 12h14', menos: 'M5 12h14', cerrar: 'M6 6l12 12M18 6 6 18', baja: 'M12 4v11M7 11l5 5 5-5M5 20h14', izq: 'M15 5l-7 7 7 7', der: 'M9 5l7 7-7 7',
   reinicia: 'M4 9h10a5.500 5.500 0 0 1 0 11H9M8 5 4 9l4 4', salir: 'M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M10 12h10M16 8l4 4-4 4', lapiz: 'M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19zM14 6.500l3.500 3.500', cuenta: 'M5 12.500l4.500 4.500L19 7', impresora: 'M7 8V4h10v4M7 17H4V9h16v8h-3M7 14h10v6H7z',
+  inicio: 'M3 11 12 4l9 7M5 9.5V20h5v-6h4v6h5V9.5', enviar: 'M4 12 20 4l-6 16-3-7zM11 13l9-9', copiar: 'M9 9h11v11H9zM5 15H4V4h11v1',
 };
 const ico = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONOS[n]}"/></svg>`;
 const volver = (atr) => `<button type="button" class="volver np" ${atr}>${ico('izq')}Volver</button>`;
@@ -75,6 +76,7 @@ async function cargar() {
   D = d; cuentaDefectos();
   if (vista === 'productos') pintaLista();
   else if (vista === 'defectos') pintaDefectos();
+  else if (vista === 'resumen') P.resumen();
   else if (vista === 'ficha') {
     const p = busca(actual);
     if (p) pintaFicha(p); else { avisa('Este producto fue retirado.'); ir('productos'); }
@@ -97,7 +99,7 @@ function fuera() {
   $('nav').hidden = $('salir').hidden = true; $('yo').textContent = ''; filtro = 'todos'; document.body.classList.add('fuera');
   pantallaEntrar();
 }
-const MADRE = { ficha: 'productos', nuevo: 'productos', editar: 'productos', contar: 'productos', reportar: 'defectos', etiquetas: 'admin', historial: 'admin', usuarios: 'admin' };
+const MADRE = { pedido: 'resumen', ficha: 'productos', nuevo: 'productos', editar: 'productos', contar: 'productos', reportar: 'defectos', etiquetas: 'admin', historial: 'admin', usuarios: 'admin' };
 function ir(v, arg) {
   apaga(); vista = v; actual = arg; foto = ''; P[v](arg);
   $('nav').querySelectorAll('button').forEach((b) => [vista, MADRE[vista]].includes(b.dataset.ir) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
@@ -130,7 +132,7 @@ ${configurar ? '<label for="co">Código de instalación</label><input id="co" re
 }
 async function empezar() {
   D = await api('estado'); document.body.classList.remove('fuera'); $('salir').innerHTML = ico(LOCAL ? 'reinicia' : 'salir'); $('salir').hidden = $('nav').hidden = false;
-  $('nav').innerHTML = [['productos', 'Productos', 'caja'], ['escanear', 'Escanear', 'qr'], ['defectos', 'Defectos', 'alerta'], ...(LOCAL ? [['etiquetas', 'Etiquetas', 'etiqueta']] : admin() ? [['admin', 'Administrar', 'ajustes', 'chico'], ...SECCIONES.map((x) => [...x, 'grande'])] : [])].map(([k, t, i, c = '']) => `<button data-ir="${k}" class="${c}">${ico(i)}${t}</button>`).join('');
+  $('nav').innerHTML = [['resumen', 'Resumen', 'inicio'], ['productos', 'Productos', 'caja'], ['escanear', 'Escanear', 'qr'], ['defectos', 'Defectos', 'alerta'], ...(LOCAL ? [['historial', 'Historial', 'reloj', 'grande'], ['etiquetas', 'Etiquetas QR', 'etiqueta', 'grande']] : admin() ? [['admin', 'Administrar', 'ajustes', 'chico'], ...SECCIONES.map((x) => [...x, 'grande'])] : [])].map(([k, t, i, c = '']) => `<button data-ir="${k}" class="${c}">${ico(i)}${t}</button>`).join('');
   cuentaDefectos();
   conectar(); desdeEnlace();
 }
@@ -141,7 +143,7 @@ function cuentaDefectos() {
 }
 function desdeEnlace() {
   const m = location.hash.match(/^#p=P?(\d+)$/i), p = m && busca(+m[1]);
-  if (p) ir('ficha', p.id); else ir('productos');
+  if (p) ir('ficha', p.id); else ir('resumen');
 }
 
 // Resalta lo escrito sin tocar las tildes del nombre.
@@ -185,7 +187,44 @@ function vigilaNombre(id) {
   };
 }
 
+const verHistorial = () => LOCAL || admin();
 const P = {
+  // Lo primero que ve el dueño: qué falta, qué pasó hoy y qué está pendiente.
+  async resumen() {
+    const ps = D.productos, falta = ps.filter((p) => p.cant < p.min), pend = D.defectos.filter((d) => !d.resuelto).length, unidades = ps.reduce((s, p) => s + p.cant, 0);
+    V.innerHTML = `<div class="cab"><div><h2>Resumen</h2><p class="suave">${e(new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }))}</p></div>${falta.length ? `<button class="b" data-ir="pedido">${ico('enviar')}Armar pedido</button>` : ''}</div>
+<div class="kpis"><button class="kpi" data-ir="productos"><small>Productos</small><b>${ps.length}</b><span>${unidades.toLocaleString('es-CL')} unidades en bodega</span></button>
+<button class="kpi ${falta.length ? 'falta' : ''}" data-filtra="reponer"><small>Por reponer</small><b>${falta.length}</b><span>bajo el mínimo</span></button>
+<button class="kpi" ${verHistorial() ? 'data-ir="historial"' : 'disabled'}><small>Movimientos hoy</small><b id="mh">–</b><span>entradas y salidas</span></button>
+<button class="kpi ${pend ? 'falta' : ''}" data-ir="defectos"><small>Defectos</small><b>${pend}</b><span>${pend === 1 ? 'pendiente' : 'pendientes'}</span></button></div>
+<div class="dos"><section><h3>Por reponer</h3>${falta.length ? `<ul class="lista">${falta.map((p) => `<li><button class="item" data-ficha="${p.id}"><span>${e(p.nombre)}<small>Hay ${p.cant}, mínimo ${p.min}</small></span>${tag(p)}</button></li>`).join('')}</ul>` : '<p class="vacio">Todo está sobre el mínimo.</p>'}</section>
+${verHistorial() ? '<section><h3>Última actividad</h3><ul class="lista" id="act"><li class="item suave">Cargando…</li></ul></section>' : ''}</div>
+<div class="fila atajos">${LOCAL ? `<button class="b s" data-ir="historial">${ico('reloj')}Historial</button><button class="b s" data-ir="etiquetas">${ico('etiqueta')}Etiquetas QR</button>` : ''}</div>`;
+    if (!verHistorial()) return;
+    const h = await api('historial').catch(() => null);
+    if (!h || vista !== 'resumen' || !$('act')) return;
+    const hoy = new Date().toDateString();
+    $('mh').textContent = h.filter((x) => x.n && new Date(x.fecha).toDateString() === hoy).length;
+    $('act').innerHTML = h.slice(0, 6).map((x) => `<li class="item"><span>${e(x.accion)}${x.nombre ? `: ${e(x.nombre)}` : ''}<small>${fecha(x.fecha)}, ${e(x.usuario)}</small></span><span class="n ${x.n > 0 ? 'mas' : 'menos'}">${x.n > 0 ? '+' : x.n < 0 ? '−' : ''}${Math.abs(x.n) || ''}</span></li>`).join('') || '<li class="item suave">Todavía no hay movimientos.</li>';
+  },
+  // Arma el mensaje para el proveedor con lo que está bajo el mínimo.
+  pedido() {
+    const falta = D.productos.filter((p) => p.cant < p.min);
+    V.innerHTML = `${volver('data-ir="resumen"')}<div class="cab"><div><h2>Pedido al proveedor</h2><p class="suave">Cantidades sugeridas para quedar en el doble del mínimo. Puede cambiarlas.</p></div></div>
+${falta.length ? `<div class="dos"><ul class="lista pedido">${falta.map((p) => `<li class="item"><label for="pd${p.id}">${e(p.nombre)}<small>Hay ${p.cant}, mínimo ${p.min}</small></label><input id="pd${p.id}" type="number" min="0" max="99999" step="1" inputmode="numeric" data-pide="${p.id}" value="${Math.max(1, p.min * 2 - p.cant)}"></li>`).join('')}</ul>
+<form class="panel" id="fp"><label for="tx">Mensaje</label><textarea id="tx" rows="9"></textarea><div class="fila"><a class="b" id="wa" target="_blank" rel="noopener">${ico('enviar')}Enviar por WhatsApp</a><button type="button" class="b s" id="cp">${ico('copiar')}Copiar</button></div></form></div>` : '<p class="vacio">No hay nada por reponer.</p>'}`;
+    if (!falta.length) return;
+    const pon = () => { $('wa').href = 'https://wa.me/?text=' + encodeURIComponent($('tx').value); };
+    const arma = () => {
+      const l = [...V.querySelectorAll('[data-pide]')].filter((i) => +i.value > 0).map((i) => `• ${busca(+i.dataset.pide).nombre}: ${+i.value}`);
+      $('tx').value = `Hola, le hago el siguiente pedido:\n\n${l.join('\n')}\n\nQuedo atento. Gracias.`; pon();
+    };
+    V.querySelectorAll('[data-pide]').forEach((i) => { i.oninput = arma; });
+    $('tx').oninput = pon; $('fp').onsubmit = (v) => v.preventDefault(); arma();
+    $('cp').onclick = async () => {
+      try { await navigator.clipboard.writeText($('tx').value); avisa('Pedido copiado.'); } catch { $('tx').select(); avisa('Seleccione el texto y cópielo.'); }
+    };
+  },
   productos() {
     V.innerHTML = `<div class="cab"><h2>Productos</h2>${admin() ? `<div class="fila"><button class="b s" data-csv="p">${ico('baja')}Excel</button><button class="b" data-ir="nuevo">${ico('mas')}Agregar</button></div>` : ''}</div>
 <div class="busca">${ico('lupa')}<input id="q" type="text" aria-label="Buscar por nombre, código o ubicación" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="80" placeholder="Nombre, código o ubicación"><button id="limpia" aria-label="Borrar búsqueda" hidden>${ico('cerrar')}</button></div>
@@ -361,6 +400,7 @@ document.addEventListener('click', async (v) => {
   else if (d.reportar) ir('reportar', +d.reportar);
   else if (d.editar) ir('editar', +d.editar);
   else if (d.contar) ir('contar', +d.contar);
+  else if (d.filtra) { filtro = d.filtra; ir('productos'); }
   else if (d.filtro) { filtro = d.filtro; pintaLista(); $('filtros').querySelector('[aria-pressed=true]').focus(); }
   else if (d.completa) { $('q').value = consulta = d.completa; pintaLista(); $('q').focus(); }
   else if (d.imprime) print();
