@@ -173,7 +173,7 @@ async function pintaFicha(p) {
   $('niv').innerHTML = `${nivel(p)}<div class="pie"><span>Mínimo: ${p.min}</span>${tag(p)}</div>`;
   const m = await api(`productos/${p.id}/movimientos`).catch(() => null);
   if (!m || vista !== 'ficha' || actual !== p.id) return;
-  $('movs').innerHTML = m.map((x) => `<li class="item"><span>${e(x.accion)}<small>${fecha(x.fecha)}, ${e(x.usuario)}</small></span><span class="n ${x.n > 0 ? 'mas' : 'menos'}">${x.n > 0 ? '+' : x.n < 0 ? '−' : ''}${Math.abs(x.n) || ''}</span></li>`).join('');
+  $('movs').innerHTML = m.map((x) => `<li class="item"><span>${e(x.accion)}<small>${fecha(x.fecha)}, ${e(x.usuario)}${x.nota ? ` · ${e(x.nota)}` : ''}</small></span><span class="n ${x.n > 0 ? 'mas' : 'menos'}">${x.n > 0 ? '+' : x.n < 0 ? '−' : ''}${Math.abs(x.n) || ''}</span></li>`).join('');
 }
 function pintaDefectos() {
   $('defs').innerHTML = D.defectos.map((d) => `<article class="panel def">${d.foto ? `<img class="foto" loading="lazy" src="${LOCAL ? e(d.foto) : `/api/defectos/${d.id}/foto`}" alt="Foto del defecto en ${e(d.nombre)}">` : ''}<div><span class="tag ${d.resuelto ? '' : 'falta'}">${d.resuelto ? 'Resuelto' : 'Pendiente'}</span><strong>${e(d.nombre)}</strong><small>${d.cant} ${d.cant === 1 ? 'unidad' : 'unidades'}, ${e(d.tipo.toLowerCase())}<br>${fecha(d.fecha)}, ${e(d.usuario)}</small><p>${e(d.nota)}</p>${admin() ? `<button class="b s" data-resuelve="${d.id}" data-a="${d.resuelto ? 0 : 1}">${d.resuelto ? 'Volver a abrir' : ico('cuenta') + 'Marcar resuelto'}</button>` : ''}</div></article>`).join('') || '<p class="vacio">No hay defectos registrados.</p>';
@@ -245,18 +245,18 @@ ${falta.length ? `<div class="dos"><ul class="lista pedido">${falta.map((p) => `
     if (!p) { avisa('Ese código no está en el inventario.'); return ir('productos'); }
     V.innerHTML = `${volver('data-ir="productos"')}<div class="dos"><div><section class="panel stock"><div><div class="quien"><div><h2 id="nom"></h2><small id="det"></small></div>${codigoQr(p)}</div>
 <div class="cant"><button class="b s" data-mov="-1" aria-label="Sacar uno">${ico('menos')}</button><strong id="c" aria-live="polite"></strong><button class="b" data-mov="1" aria-label="Agregar uno">${ico('mas')}</button></div><div id="niv"></div></div>
-<form id="fm"><label for="x">Mover varios</label><div class="entrada"><input id="x" type="number" min="1" max="99999" step="1" inputmode="numeric" placeholder="Cantidad" required><button class="b" value="1">Entran</button><button class="b s" value="-1">Salen</button></div></form></section>
+<form id="fm"><label for="x">Mover varios</label><div class="entrada"><input id="x" type="number" min="1" max="99999" step="1" inputmode="numeric" placeholder="Cantidad" required><button class="b" value="1">Entran</button><button class="b s" value="-1">Salen</button></div><label for="xn" class="opc">Nota, opcional</label><input id="xn" maxlength="200" autocomplete="off" placeholder="Ej.: factura 4821 o retiro de Juan"></form></section>
 <div class="fila"><button class="b r" data-reportar="${id}">${ico('alerta')}Reportar un defecto</button>${admin() ? `<button class="b s" data-editar="${id}">${ico('lapiz')}Editar</button><button class="b s" data-contar="${id}">Corregir conteo</button><button class="b s" data-retirar="${id}">Retirar</button>` : ''}</div></div>
 <section><h3>Últimos movimientos</h3><ul class="lista" id="movs"></ul></section></div>`;
     pintaFicha(p);
-    const mueve = async (n) => {
-      const r = await enviar(`productos/${id}/mover`, 'POST', { n }, true);
+    const mueve = async (n, nota = '') => {
+      const r = await enviar(`productos/${id}/mover`, 'POST', nota ? { n, nota } : { n }, true);
       if (!r) return;
-      if ($('x')) $('x').value = '';
+      if ($('x')) { $('x').value = ''; $('xn').value = ''; }
       avisa(`${n > 0 ? 'Entraron' : 'Salieron'} ${Math.abs(n)}. Quedan ${r.cant}.`);
     };
     V.querySelectorAll('[data-mov]').forEach((b) => { b.onclick = () => mueve(+b.dataset.mov); });
-    formu('fm', (g, b) => mueve(+g('x') * +b.value));
+    formu('fm', (g, b) => mueve(+g('x') * +b.value, g('xn')));
   },
   nuevo() {
     V.innerHTML = `${volver('data-ir="productos"')}<div class="cab"><h2>Agregar producto</h2></div><form class="panel" id="fn">${campos()}<label for="k">Cantidad</label><input id="k" type="number" min="0" max="999999" step="1" required><label for="m">Mínimo antes de reponer</label><input id="m" type="number" min="0" max="999999" step="1" value="5" required><div class="fila"><button class="b">Guardar</button><button type="button" class="b s" data-ir="productos">Cancelar</button></div></form>`;

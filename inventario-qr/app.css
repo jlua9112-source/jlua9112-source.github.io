@@ -111,6 +111,7 @@ button.prod:hover{background:#f6faf8}
 .pie{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:14px;color:var(--suave)}
 .entrada{display:grid;grid-template-columns:1fr auto auto;gap:8px}
 .entrada .b{min-height:48px;padding:0 14px}
+.stock form label.opc{margin:14px 0 6px;font-weight:500;color:var(--suave)}
 
 /* Resumen y pedido */
 .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:24px}

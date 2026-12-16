@@ -56,11 +56,11 @@ const ORDENES = {
     Object.assign(p, { nombre: c.nombre, lugar: c.lugar, min: c.min, version: p.version + 1 }); anota(p, 'Edición');
     return {};
   },
-  'POST productos mover': (id, { n }) => {
+  'POST productos mover': (id, { n, nota }) => {
     if (!Number.isSafeInteger(n) || !n) falla('Escriba un número entero.');
-    return cambia(producto(id), n, n > 0 ? 'Entrada' : 'Salida');
+    return cambia(producto(id), n, n > 0 ? 'Entrada' : 'Salida', String(nota ?? '').trim().slice(0, 200));
   },
-  'POST productos contar': (id, { cant }) => { const p = producto(id); entero(cant, 0); return cant === p.cant ? { cant } : cambia(p, cant - p.cant, 'Conteo', c.nota); },
+  'POST productos contar': (id, c) => { const p = producto(id), { cant } = c; entero(cant, 0); texto(c.nota); return cant === p.cant ? { cant } : cambia(p, cant - p.cant, 'Conteo', c.nota); },
   'POST productos retirar': (id) => {
     const p = producto(id);
     if (p.cant) falla(`Todavía quedan ${p.cant}. Deje la cantidad en cero antes de retirarlo.`, 409);
