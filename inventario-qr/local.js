@@ -1,18 +1,30 @@
 // Reemplaza al servidor en la demostración: todo se guarda en el navegador de quien la prueba.
 import { limpio } from './buscar.js';
 
-const CLAVE = 'inventario-demo-3';
+const CLAVE = 'inventario-demo-4', DIAS = 30;
 const hace = (min) => new Date(Date.now() - min * 60e3).toISOString();
 const inicial = () => {
   const D = { productos: [], mov: [], defectos: [], ultimo: 0 };
-  for (const [nombre, lugar, cant, min] of [['Guantes de nitrilo, caja', 'Bodega A, estante 1', 29, 10], ['Guantes de cuero, par', 'Bodega A, estante 1', 12, 5], ['Cinta de embalaje', 'Bodega A, estante 2', 6, 12], ['Cinta de peligro', 'Bodega A, estante 2', 14, 4], ['Caja de cartón 40 x 30', 'Bodega B, pasillo 1', 154, 50], ['Caja de cartón 60 x 40', 'Bodega B, pasillo 1', 95, 50], ['Film para pallet', 'Bodega B, pasillo 2', 8, 8], ['Alcohol gel 1 litro', 'Bodega C, estante 1', 3, 6], ['Casco de seguridad blanco', 'Bodega A, estante 3', 24, 6], ['Bolsas de basura 80 litros', 'Bodega C, estante 2', 7, 10]]) {
-    D.productos.push({ id: ++D.ultimo, nombre, lugar, cant, min, version: 1 });
-  }
+  // Nombre, ubicación, cantidad, mínimo, costo por unidad y cuánto se usa al día.
+  const base = [['Guantes de nitrilo, caja', 'Bodega A, estante 1', 29, 10, 6990, 1.1], ['Guantes de cuero, par', 'Bodega A, estante 1', 12, 5, 3490, 0.3], ['Cinta de embalaje', 'Bodega A, estante 2', 6, 12, 1290, 1.4], ['Cinta de peligro', 'Bodega A, estante 2', 14, 4, 2490, 0],
+    ['Caja de cartón 40 x 30', 'Bodega B, pasillo 1', 154, 50, 450, 5.5], ['Caja de cartón 60 x 40', 'Bodega B, pasillo 1', 95, 50, 690, 1.8], ['Film para pallet', 'Bodega B, pasillo 2', 8, 8, 8990, 1.6], ['Alcohol gel 1 litro', 'Bodega C, estante 1', 3, 6, 3990, 0.5],
+    ['Casco de seguridad blanco', 'Bodega A, estante 3', 24, 6, 4990, 0], ['Bolsas de basura 80 litros', 'Bodega C, estante 2', 7, 10, 1990, 0.8]];
+  for (const [nombre, lugar, cant, min, costo] of base) D.productos.push({ id: ++D.ultimo, nombre, lugar, cant, min, costo, version: 1 });
   // Una semana de uso: María trabaja en bodega y Pedro recibe las facturas.
-  D.mov = [[3, 'Salida', -2, 25, 'María'], [1, 'Salida', -1, 40, 'María'], [10, 'Salida', -3, 75, 'María'], [5, 'Salida por defecto', -6, 140, 'María', 'Llegaron aplastadas por un lado.'], [8, 'Salida', -2, 190, 'María'],
+  const semana = [[3, 'Salida', -2, 25, 'María'], [1, 'Salida', -1, 40, 'María'], [10, 'Salida', -3, 75, 'María'], [5, 'Salida por defecto', -6, 140, 'María', 'Llegaron aplastadas por un lado.'], [8, 'Salida', -2, 190, 'María'],
     [1, 'Entrada', 12, 1500, 'Pedro', 'Factura 4821'], [6, 'Salida', -15, 1620, 'María'], [3, 'Salida', -4, 1700, 'María'], [9, 'Entrada', 10, 2950, 'Pedro', 'Factura 4807'], [7, 'Salida', -2, 3000, 'María'],
-    [5, 'Entrada', 100, 4400, 'Pedro', 'Factura 4790'], [4, 'Conteo', -1, 5800, 'Pedro', 'Conteo semanal'], [2, 'Salida', -3, 7200, 'María'], [10, 'Entrada', 20, 8600, 'Pedro', 'Factura 4772']]
-    .map(([p, accion, n, m, u, nota = '']) => ({ p, accion, n, fecha: hace(m), u, nota }));
+    [5, 'Entrada', 100, 4400, 'Pedro', 'Factura 4790'], [4, 'Conteo', -1, 5800, 'Pedro', 'Conteo semanal'], [2, 'Salida', -3, 7200, 'María'], [10, 'Entrada', 20, 8600, 'Pedro', 'Factura 4772']];
+  // El último mes: salidas diarias según el uso de cada producto y una compra por semana.
+  let azar = 7, factura = 4771;
+  const tira = () => (azar = (azar * 16807) % 2147483647) / 2147483647;
+  for (let dia = 1; dia < DIAS; dia++) {
+    base.forEach(([, , , , , uso], i) => {
+      const n = Math.floor(uso + tira());
+      if (n) semana.push([i + 1, 'Salida', -n, dia * 1440 + 540 + Math.floor(tira() * 480), tira() < 0.8 ? 'María' : 'Pedro']);
+    });
+    if (dia % 7 === 0) base.forEach(([, , , , , uso], i) => { if (uso >= 1) semana.push([i + 1, 'Entrada', Math.round(uso * 7), dia * 1440 + 600 + i * 7, 'Pedro', `Factura ${factura--}`]); });
+  }
+  D.mov = semana.map(([p, accion, n, m, u, nota = '']) => ({ p, accion, n, fecha: hace(m), u, nota })).sort((a, b) => b.fecha.localeCompare(a.fecha));
   D.defectos = [{ id: 1, p: 5, fecha: hace(140), tipo: 'Dañado', cant: 6, nota: 'Llegaron aplastadas por un lado.', foto: '', resuelto: 0, u: 'María' }];
   return D;
 };
@@ -24,6 +36,7 @@ let D = lee();
 const falla = (mensaje, estado = 400) => { throw Object.assign(new Error(mensaje), { estado }); };
 const producto = (id) => D.productos.find((p) => p.id === id && !p.retirado) ?? falla('Ese producto no está en el inventario.', 404);
 const entero = (n, min) => { if (!Number.isSafeInteger(n) || n < min || n > 999999) falla('Escriba un número entero válido.'); return n; };
+const pesos = (n) => { if (!Number.isSafeInteger(n) || n < 0 || n > 99999999) falla('Escriba el costo en pesos, sin puntos ni decimales.'); return n; };
 const texto = (s) => s?.trim() || falla('Complete los datos.');
 function unico(nombre, id) {
   if (!limpio(texto(nombre))) falla('El nombre debe tener letras o números.');
@@ -38,22 +51,25 @@ function cambia(p, n, accion, nota) {
 }
 
 const ORDENES = {
-  'GET estado': () => ({
+  'GET estado': () => {
+    const desde = hace(DIAS * 1440), usa = (id) => -D.mov.filter((m) => m.p === id && m.accion === 'Salida' && m.fecha >= desde).reduce((s, m) => s + m.n, 0);
+    return {
     yo: { usuario: 'Demostración', rol: 'admin' },
-    productos: D.productos.filter((p) => !p.retirado).map((p) => ({ ...p })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
+    productos: D.productos.filter((p) => !p.retirado).map((p) => ({ costo: 0, ...p, usa: usa(p.id) })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
     defectos: D.defectos.map((d) => ({ ...d, nombre: D.productos.find((p) => p.id === d.p).nombre, usuario: d.u ?? 'usted' })).sort((a, b) => a.resuelto - b.resuelto || b.id - a.id),
-  }),
+    };
+  },
   'GET productos movimientos': (id) => D.mov.filter((m) => m.p === id).slice(0, 8).map((m) => ({ ...m, usuario: m.u ?? 'usted' })),
   'GET historial': () => D.mov.map((m, i) => ({ id: i, fecha: m.fecha, accion: m.accion, n: m.n, queda: m.queda ?? '', nota: m.nota ?? '', usuario: m.u ?? 'usted', nombre: D.productos.find((p) => p.id === m.p)?.nombre })),
   'POST productos': (_, c) => {
-    unico(c.nombre); texto(c.lugar); entero(c.cant, 0); entero(c.min, 0);
-    const p = { id: ++D.ultimo, nombre: c.nombre, lugar: c.lugar, cant: c.cant, min: c.min, version: 1 };
+    unico(c.nombre); texto(c.lugar); entero(c.cant, 0); entero(c.min, 0); pesos(c.costo ?? 0);
+    const p = { id: ++D.ultimo, nombre: c.nombre, lugar: c.lugar, cant: c.cant, min: c.min, costo: c.costo ?? 0, version: 1 };
     D.productos.push(p); anota(p, 'Producto nuevo', p.cant);
     return { id: p.id };
   },
   'PUT productos': (id, c) => {
-    const p = producto(id); unico(c.nombre, id); texto(c.lugar); entero(c.min, 0);
-    Object.assign(p, { nombre: c.nombre, lugar: c.lugar, min: c.min, version: p.version + 1 }); anota(p, 'Edición');
+    const p = producto(id), costo = c.costo ?? p.costo ?? 0; unico(c.nombre, id); texto(c.lugar); entero(c.min, 0); pesos(costo);
+    Object.assign(p, { nombre: c.nombre, lugar: c.lugar, min: c.min, costo, version: p.version + 1 }); anota(p, 'Edición');
     return {};
   },
   'POST productos mover': (id, { n, nota }) => {

@@ -11,7 +11,7 @@ const ICONOS = {
   reloj: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.500 2', etiqueta: 'M4 4h8l8.500 8.500-8 8L4 12zM8 8v.01', lupa: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4.500 4.500',
   mas: 'M12 5v14M5 12h14', menos: 'M5 12h14', cerrar: 'M6 6l12 12M18 6 6 18', baja: 'M12 4v11M7 11l5 5 5-5M5 20h14', izq: 'M15 5l-7 7 7 7', der: 'M9 5l7 7-7 7',
   reinicia: 'M4 9h10a5.500 5.500 0 0 1 0 11H9M8 5 4 9l4 4', salir: 'M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M10 12h10M16 8l4 4-4 4', lapiz: 'M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19zM14 6.500l3.500 3.500', cuenta: 'M5 12.500l4.500 4.500L19 7', impresora: 'M7 8V4h10v4M7 17H4V9h16v8h-3M7 14h10v6H7z',
-  inicio: 'M3 11 12 4l9 7M5 9.5V20h5v-6h4v6h5V9.5', enviar: 'M4 12 20 4l-6 16-3-7zM11 13l9-9', copiar: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  inicio: 'M3 11 12 4l9 7M5 9.5V20h5v-6h4v6h5V9.5', informe: 'M6 3h9l4 4v14H6zM14 3v5h5M9 17v-3M12.500 17v-6M16 17v-4', enviar: 'M4 12 20 4l-6 16-3-7zM11 13l9-9', copiar: 'M9 9h11v11H9zM5 15H4V4h11v1',
 };
 const ico = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONOS[n]}"/></svg>`;
 const volver = (atr) => `<button type="button" class="volver np" ${atr}>${ico('izq')}Volver</button>`;
@@ -20,10 +20,18 @@ const codigoQr = (p) => { const q = qrcode(0, 'M'); q.addData(`${BASE}#p=${codig
 const estado = (p) => p.cant < p.min ? ['falta', 'Reponer'] : p.cant < p.min * 1.5 ? ['justo', 'Justo'] : ['', 'Bien'];
 const nivel = (p) => `<svg class="niv ${estado(p)[0]}" viewBox="0 0 99 8" preserveAspectRatio="none" aria-hidden="true"><rect width="${Math.min(99, Math.round(33 * p.cant / Math.max(1, p.min)))}" height="8"/><line x1="33" x2="33" y1="0" y2="8"/></svg>`;
 const tag = (p) => `<span class="tag ${estado(p)[0]}">${estado(p)[1]}</span>`;
+// Plata y tiempo: lo que el dueño quiere saber además de la cantidad.
+const peso = (n) => '$' + Math.round(n).toLocaleString('es-CL');
+const valor = (ps) => ps.reduce((s, p) => s + p.cant * (p.costo || 0), 0);
+const dias = (p) => p.usa ? Math.floor(p.cant * 30 / p.usa) : null; // al ritmo de los últimos 30 días
+const alcanza = (p) => dias(p) === null ? 'Sin salidas en 30 días' : dias(p) < 1 ? 'Se acaba hoy' : `Alcanza para ${dias(p)} ${dias(p) === 1 ? 'día' : 'días'}`;
+const PRONTO = 7, pronto = (p) => p.cant < p.min || (dias(p) !== null && dias(p) <= PRONTO);
+// Pedir lo necesario para un mes de uso, sin bajar del mínimo; si casi no se usa, el doble del mínimo.
+const sugerido = (p) => Math.max(1, Math.max(p.min * 2, p.min + (p.usa || 0)) - p.cant);
 
 let filtro = 'todos';
 let D = null, vista = '', actual = null, consulta = '', camara = null, vivo = null, ocupado = false, foto = '', pedido = 0, aviso;
-const admin = () => D?.yo.rol === 'admin', busca = (id) => D?.productos.find((p) => p.id === id);
+const admin = () => D?.yo.rol === 'admin', veDinero = () => LOCAL || admin(), busca = (id) => D?.productos.find((p) => p.id === id);
 
 function avisa(m) {
   $('msg').textContent = m; $('msg').classList.add('ver');
@@ -99,7 +107,7 @@ function fuera() {
   $('nav').hidden = $('salir').hidden = true; $('yo').textContent = ''; filtro = 'todos'; document.body.classList.add('fuera');
   pantallaEntrar();
 }
-const MADRE = { pedido: 'resumen', ficha: 'productos', nuevo: 'productos', editar: 'productos', contar: 'productos', reportar: 'defectos', etiquetas: 'admin', historial: 'admin', usuarios: 'admin' };
+const MADRE = { pedido: 'resumen', ficha: 'productos', nuevo: 'productos', editar: 'productos', contar: 'productos', reportar: 'defectos', etiquetas: 'admin', historial: 'admin', usuarios: 'admin', informe: 'admin' };
 function ir(v, arg) {
   apaga(); vista = v; actual = arg; foto = ''; P[v](arg);
   $('nav').querySelectorAll('button').forEach((b) => [vista, MADRE[vista]].includes(b.dataset.ir) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
@@ -109,7 +117,7 @@ const formu = (id, f) => { $(id).onsubmit = (v) => { v.preventDefault(); f((i) =
 
 async function pantallaEntrar() {
   const { configurar, demo } = await api('inicio').catch(() => ({}));
-  V.innerHTML = `<section class="lema"><div class="marca">${document.querySelector('.marca').innerHTML}</div><h2>Sepa qué hay en su bodega, ahora mismo.</h2>
+  V.innerHTML = `<section class="lema"><div class="marca">${document.querySelector('.marca').innerHTML}</div><div class="lema-txt"><h2>Sepa qué hay en su bodega, ahora mismo.</h2><ul class="ventajas">${['Stock en vivo desde cualquier celular', 'Aviso antes de quedarse sin productos', 'Pedido al proveedor por WhatsApp en un toque'].map((t) => `<li>${ico('cuenta')}${t}</li>`).join('')}</ul></div>
 <div class="etiqueta" aria-hidden="true">${codigoQr({ id: 1 })}<div><b>P001</b>Cada producto con<br>su propio código QR</div></div></section>
 <div class="acceso">${demo ? `<div class="prueba"><h3>Probar la demostración</h3><p class="suave">Entre con un toque. Los datos son inventados.</p><button class="b" data-demo="admin">Entrar como administrador</button><button class="b s" data-demo="bodega">Entrar como operador</button></div>` : ''}
 <form id="fl"><h3>${configurar ? 'Crear el administrador' : 'Entrar con su cuenta'}</h3>
@@ -132,11 +140,11 @@ ${configurar ? '<label for="co">Código de instalación</label><input id="co" re
 }
 async function empezar() {
   D = await api('estado'); document.body.classList.remove('fuera'); $('salir').innerHTML = ico(LOCAL ? 'reinicia' : 'salir'); $('salir').hidden = $('nav').hidden = false;
-  $('nav').innerHTML = [['resumen', 'Resumen', 'inicio'], ['productos', 'Productos', 'caja'], ['escanear', 'Escanear', 'qr'], ['defectos', 'Defectos', 'alerta'], ...(LOCAL ? [['historial', 'Historial', 'reloj', 'grande'], ['etiquetas', 'Etiquetas QR', 'etiqueta', 'grande']] : admin() ? [['admin', 'Administrar', 'ajustes', 'chico'], ...SECCIONES.map((x) => [...x, 'grande'])] : [])].map(([k, t, i, c = '']) => `<button data-ir="${k}" class="${c}">${ico(i)}${t}</button>`).join('');
+  $('nav').innerHTML = [['resumen', 'Resumen', 'inicio'], ['productos', 'Productos', 'caja'], ['escanear', 'Escanear', 'qr'], ['defectos', 'Defectos', 'alerta'], ...(LOCAL ? [['informe', 'Informe', 'informe', 'grande'], ['historial', 'Historial', 'reloj', 'grande'], ['etiquetas', 'Etiquetas QR', 'etiqueta', 'grande']] : admin() ? [['admin', 'Administrar', 'ajustes', 'chico'], ...SECCIONES.map((x) => [...x, 'grande'])] : [])].map(([k, t, i, c = '']) => `<button data-ir="${k}" class="${c}">${ico(i)}${t}</button>`).join('');
   cuentaDefectos();
   conectar(); desdeEnlace();
 }
-const SECCIONES = [['usuarios', 'Usuarios', 'gente'], ['historial', 'Historial', 'reloj'], ['etiquetas', 'Etiquetas QR', 'etiqueta']];
+const SECCIONES = [['informe', 'Informe', 'informe'], ['usuarios', 'Usuarios', 'gente'], ['historial', 'Historial', 'reloj'], ['etiquetas', 'Etiquetas QR', 'etiqueta']];
 function cuentaDefectos() {
   const b = $('nav').querySelector('[data-ir=defectos]'), n = D.defectos.filter((d) => !d.resuelto).length; if (!b) return;
   b.querySelector('b')?.remove(); if (n) b.insertAdjacentHTML('beforeend', `<b aria-label="${n} pendientes">${n}</b>`);
@@ -170,7 +178,8 @@ function pintaLista() {
 }
 async function pintaFicha(p) {
   $('c').textContent = p.cant; $('nom').textContent = p.nombre; $('det').textContent = `${codigo(p.id)}, ${p.lugar}`;
-  $('niv').innerHTML = `${nivel(p)}<div class="pie"><span>Mínimo: ${p.min}</span>${tag(p)}</div>`;
+  $('niv').innerHTML = `${nivel(p)}<div class="pie"><span>Mínimo: ${p.min}</span>${tag(p)}</div>
+<dl class="datos"><div><dt>Uso</dt><dd>${p.usa ? `${p.usa} en 30 días` : 'Sin salidas'}</dd></div><div class="${pronto(p) ? 'falta' : ''}"><dt>Cobertura</dt><dd>${dias(p) === null ? '—' : dias(p) < 1 ? 'Se acaba hoy' : `${dias(p)} ${dias(p) === 1 ? 'día' : 'días'}`}</dd></div>${veDinero() ? `<div><dt>Valor</dt><dd>${p.costo ? peso(p.cant * p.costo) : 'Sin costo'}</dd></div>` : ''}</dl>`;
   const m = await api(`productos/${p.id}/movimientos`).catch(() => null);
   if (!m || vista !== 'ficha' || actual !== p.id) return;
   $('movs').innerHTML = m.map((x) => `<li class="item"><span>${e(x.accion)}<small>${fecha(x.fecha)}, ${e(x.usuario)}${x.nota ? ` · ${e(x.nota)}` : ''}</small></span><span class="n ${x.n > 0 ? 'mas' : 'menos'}">${x.n > 0 ? '+' : x.n < 0 ? '−' : ''}${Math.abs(x.n) || ''}</span></li>`).join('');
@@ -179,7 +188,8 @@ function pintaDefectos() {
   $('defs').innerHTML = D.defectos.map((d) => `<article class="panel def">${d.foto ? `<img class="foto" loading="lazy" src="${LOCAL ? e(d.foto) : `/api/defectos/${d.id}/foto`}" alt="Foto del defecto en ${e(d.nombre)}">` : ''}<div><span class="tag ${d.resuelto ? '' : 'falta'}">${d.resuelto ? 'Resuelto' : 'Pendiente'}</span><strong>${e(d.nombre)}</strong><small>${d.cant} ${d.cant === 1 ? 'unidad' : 'unidades'}, ${e(d.tipo.toLowerCase())}<br>${fecha(d.fecha)}, ${e(d.usuario)}</small><p>${e(d.nota)}</p>${admin() ? `<button class="b s" data-resuelve="${d.id}" data-a="${d.resuelto ? 0 : 1}">${d.resuelto ? 'Volver a abrir' : ico('cuenta') + 'Marcar resuelto'}</button>` : ''}</div></article>`).join('') || '<p class="vacio">No hay defectos registrados.</p>';
 }
 const campos = (p = {}) => `<label for="a">Nombre</label><input id="a" maxlength="80" required autocomplete="off" value="${e(p.nombre)}"><p id="parecidos" class="suave" role="status"></p>
-<label for="l">Ubicación</label><input id="l" maxlength="80" required list="lugares" value="${e(p.lugar)}"><datalist id="lugares">${[...new Set(D.productos.map((x) => x.lugar))].map((x) => `<option value="${e(x)}">`).join('')}</datalist>`;
+<label for="l">Ubicación</label><input id="l" maxlength="80" required list="lugares" value="${e(p.lugar)}"><datalist id="lugares">${[...new Set(D.productos.map((x) => x.lugar))].map((x) => `<option value="${e(x)}">`).join('')}</datalist>
+<label for="pc">Costo por unidad, en pesos <span class="opc">(opcional)</span></label><input id="pc" type="number" min="0" max="99999999" step="1" inputmode="numeric" placeholder="Ej.: 3990" value="${p.costo || ''}"><p class="suave">Sirve para saber cuánta plata hay en bodega y cuánto cuesta cada pedido.</p>`;
 function vigilaNombre(id) {
   $('a').oninput = () => {
     const q = $('a').value, r = limpio(q).length > 2 ? buscar(D.productos.filter((p) => p.id !== id), q).lista.slice(0, 3) : [];
@@ -188,36 +198,53 @@ function vigilaNombre(id) {
 }
 
 const verHistorial = () => LOCAL || admin();
+// Columnas de las salidas diarias: una sola serie, sin leyenda; el detalle va en la etiqueta al pasar o enfocar.
+function grafico(h, n = 14) {
+  const dias = Array.from({ length: n }, (_, i) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (n - 1 - i)); return { d, u: 0 }; });
+  const pos = new Map(dias.map((x, i) => [x.d.toDateString(), i]));
+  for (const x of h) if (x.accion === 'Salida') { const i = pos.get(new Date(x.fecha).toDateString()); if (i !== undefined) dias[i].u -= x.n; }
+  const total = dias.reduce((s, x) => s + x.u, 0), max = Math.max(...dias.map((x) => x.u)), tope = Math.max(4, Math.ceil(max / 4) * 4), alto = dias.findIndex((x) => x.u === max);
+  const nombre = (d) => d.toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' });
+  return `<div class="gcab"><div><h3>Salidas por día</h3><p class="suave">Unidades usadas en los últimos ${n} días</p></div><div class="gcifras"><div><b>${total.toLocaleString('es-CL')}</b><small>en total</small></div><div><b>${(total / n).toLocaleString('es-CL', { maximumFractionDigits: 1 })}</b><small>promedio diario</small></div></div></div>
+<div class="plano"><div class="eje" aria-hidden="true"><span>${tope}</span><span>${tope / 2}</span><span>0</span></div>
+<ol class="barras" aria-label="Salidas por día, últimos ${n} días">${dias.map((x, i) => `<li tabindex="0" style="--h:${(x.u / tope * 100).toFixed(1)}%" aria-label="${e(nombre(x.d))}: ${x.u} unidades" data-t="${e(nombre(x.d))} · ${x.u} ${x.u === 1 ? 'unidad' : 'unidades'}"${i === n - 1 ? ' class="hoy"' : ''}><span class="col">${i === alto && max ? `<em>${max}</em>` : ''}</span><small>${i % 2 === (n - 1) % 2 ? x.d.getDate() : ''}</small></li>`).join('')}</ol></div>`;
+}
 const P = {
   // Lo primero que ve el dueño: qué falta, qué pasó hoy y qué está pendiente.
   async resumen() {
     const ps = D.productos, falta = ps.filter((p) => p.cant < p.min), pend = D.defectos.filter((d) => !d.resuelto).length, unidades = ps.reduce((s, p) => s + p.cant, 0);
-    V.innerHTML = `<div class="cab"><div><h2>Resumen</h2><p class="suave">${e(new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }))}</p></div>${falta.length ? `<button class="b" data-ir="pedido">${ico('enviar')}Armar pedido</button>` : ''}</div>
-<div class="kpis"><button class="kpi" data-ir="productos"><small>Productos</small><b>${ps.length}</b><span>${unidades.toLocaleString('es-CL')} unidades en bodega</span></button>
-<button class="kpi ${falta.length ? 'falta' : ''}" data-filtra="reponer"><small>Por reponer</small><b>${falta.length}</b><span>bajo el mínimo</span></button>
-<button class="kpi" ${verHistorial() ? 'data-ir="historial"' : 'disabled'}><small>Movimientos hoy</small><b id="mh">–</b><span>entradas y salidas</span></button>
-<button class="kpi ${pend ? 'falta' : ''}" data-ir="defectos"><small>Defectos</small><b>${pend}</b><span>${pend === 1 ? 'pendiente' : 'pendientes'}</span></button></div>
-<div class="dos"><section><h3>Por reponer</h3>${falta.length ? `<ul class="lista">${falta.map((p) => `<li><button class="item" data-ficha="${p.id}"><span>${e(p.nombre)}<small>Hay ${p.cant}, mínimo ${p.min}</small></span>${tag(p)}</button></li>`).join('')}</ul>` : '<p class="vacio">Todo está sobre el mínimo.</p>'}</section>
+    // Primero lo que está bajo el mínimo; después lo que se acaba esta semana aunque todavía no llegue al mínimo.
+    const atencion = ps.filter(pronto).sort((a, b) => (b.cant < b.min) - (a.cant < a.min) || (dias(a) ?? 1e9) - (dias(b) ?? 1e9)), semana = atencion.length - falta.length;
+    const hora = new Date().getHours(), saludo = hora < 12 ? 'Buenos días' : hora < 20 ? 'Buenas tardes' : 'Buenas noches';
+    V.innerHTML = `<div class="cab"><div><p class="sobre">${saludo}</p><h2>Resumen</h2><p class="suave">${e(new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }))}</p></div>${atencion.length ? `<button class="b" data-ir="pedido">${ico('enviar')}Armar pedido</button>` : ''}</div>
+<div class="kpis">${veDinero() ? `<button class="kpi hero" data-ir="informe"><i>${ico('informe')}</i><small>Valor en bodega</small><b>${peso(valor(ps))}</b><span>${ps.length} productos, ${unidades.toLocaleString('es-CL')} unidades</span></button>` : `<button class="kpi hero" data-ir="productos"><i>${ico('caja')}</i><small>Productos</small><b>${ps.length}</b><span>${unidades.toLocaleString('es-CL')} unidades en bodega</span></button>`}
+<button class="kpi ${falta.length ? 'falta' : ''}" data-filtra="reponer"><i>${ico('caja')}</i><small>Por reponer</small><b>${falta.length}</b><span>${semana > 0 ? `y ${semana} se ${semana === 1 ? 'acaba' : 'acaban'} esta semana` : 'bajo el mínimo'}</span></button>
+<button class="kpi" ${verHistorial() ? 'data-ir="historial"' : 'disabled'}><i>${ico('reloj')}</i><small>Movimientos hoy</small><b id="mh">–</b><span>entradas y salidas</span></button>
+<button class="kpi ${pend ? 'falta' : ''}" data-ir="defectos"><i>${ico('alerta')}</i><small>Defectos</small><b>${pend}</b><span>${pend === 1 ? 'pendiente' : 'pendientes'}</span></button></div>
+${verHistorial() ? '<section class="panel grafico" id="gr" aria-busy="true"><div class="gcab"><div><h3>Salidas por día</h3><p class="suave">Unidades usadas en los últimos 14 días</p></div></div><div class="barras-vacio"></div></section>' : ''}
+<div class="dos"><section><h3>Necesita atención</h3>${atencion.length ? `<ul class="lista">${atencion.map((p) => `<li><button class="item" data-ficha="${p.id}"><span>${e(p.nombre)}<small>Hay ${p.cant}, mínimo ${p.min}. ${alcanza(p)}.</small></span>${p.cant < p.min ? tag(p) : '<span class="tag justo">Esta semana</span>'}</button></li>`).join('')}</ul>` : '<p class="vacio">Todo está sobre el mínimo y alcanza para más de una semana.</p>'}</section>
 ${verHistorial() ? '<section><h3>Última actividad</h3><ul class="lista" id="act"><li class="item suave">Cargando…</li></ul></section>' : ''}</div>
-<div class="fila atajos">${LOCAL ? `<button class="b s" data-ir="historial">${ico('reloj')}Historial</button><button class="b s" data-ir="etiquetas">${ico('etiqueta')}Etiquetas QR</button>` : ''}</div>`;
+<div class="fila atajos">${LOCAL ? `<button class="b s" data-ir="informe">${ico('informe')}Informe</button><button class="b s" data-ir="historial">${ico('reloj')}Historial</button><button class="b s" data-ir="etiquetas">${ico('etiqueta')}Etiquetas QR</button>` : ''}</div>`;
     if (!verHistorial()) return;
     const h = await api('historial').catch(() => null);
     if (!h || vista !== 'resumen' || !$('act')) return;
     const hoy = new Date().toDateString();
     $('mh').textContent = h.filter((x) => x.n && new Date(x.fecha).toDateString() === hoy).length;
+    if ($('gr')) { $('gr').innerHTML = grafico(h); $('gr').removeAttribute('aria-busy'); }
     $('act').innerHTML = h.slice(0, 6).map((x) => `<li class="item"><span>${e(x.accion)}${x.nombre ? `: ${e(x.nombre)}` : ''}<small>${fecha(x.fecha)}, ${e(x.usuario)}</small></span><span class="n ${x.n > 0 ? 'mas' : 'menos'}">${x.n > 0 ? '+' : x.n < 0 ? '−' : ''}${Math.abs(x.n) || ''}</span></li>`).join('') || '<li class="item suave">Todavía no hay movimientos.</li>';
   },
   // Arma el mensaje para el proveedor con lo que está bajo el mínimo.
   pedido() {
-    const falta = D.productos.filter((p) => p.cant < p.min);
-    V.innerHTML = `${volver('data-ir="resumen"')}<div class="cab"><div><h2>Pedido al proveedor</h2><p class="suave">Cantidades sugeridas para quedar en el doble del mínimo. Puede cambiarlas.</p></div></div>
-${falta.length ? `<div class="dos"><ul class="lista pedido">${falta.map((p) => `<li class="item"><label for="pd${p.id}">${e(p.nombre)}<small>Hay ${p.cant}, mínimo ${p.min}</small></label><input id="pd${p.id}" type="number" min="0" max="99999" step="1" inputmode="numeric" data-pide="${p.id}" value="${Math.max(1, p.min * 2 - p.cant)}"></li>`).join('')}</ul>
+    const falta = D.productos.filter(pronto);
+    V.innerHTML = `${volver('data-ir="resumen"')}<div class="cab"><div><h2>Pedido al proveedor</h2><p class="suave">Incluye lo que está bajo el mínimo y lo que se acaba esta semana. La cantidad sugerida cubre un mes de uso. Puede cambiarla.</p></div></div>
+${falta.length ? `<div class="dos"><div><ul class="lista pedido">${falta.map((p) => `<li class="item"><label for="pd${p.id}">${e(p.nombre)}<small>Hay ${p.cant}, mínimo ${p.min}. ${alcanza(p)}.${veDinero() && p.costo ? ` ${peso(p.costo)} c/u.` : ''}</small></label><input id="pd${p.id}" type="number" min="0" max="99999" step="1" inputmode="numeric" data-pide="${p.id}" value="${sugerido(p)}"></li>`).join('')}</ul>${veDinero() ? '<p class="total" id="tot" role="status"></p>' : ''}</div>
 <form class="panel" id="fp"><label for="tx">Mensaje</label><textarea id="tx" rows="9"></textarea><div class="fila"><a class="b" id="wa" target="_blank" rel="noopener">${ico('enviar')}Enviar por WhatsApp</a><button type="button" class="b s" id="cp">${ico('copiar')}Copiar</button></div></form></div>` : '<p class="vacio">No hay nada por reponer.</p>'}`;
     if (!falta.length) return;
     const pon = () => { $('wa').href = 'https://wa.me/?text=' + encodeURIComponent($('tx').value); };
     const arma = () => {
-      const l = [...V.querySelectorAll('[data-pide]')].filter((i) => +i.value > 0).map((i) => `• ${busca(+i.dataset.pide).nombre}: ${+i.value}`);
-      $('tx').value = `Hola, le hago el siguiente pedido:\n\n${l.join('\n')}\n\nQuedo atento. Gracias.`; pon();
+      const pide = [...V.querySelectorAll('[data-pide]')].filter((i) => +i.value > 0).map((i) => [busca(+i.dataset.pide), +i.value]);
+      $('tx').value = `Hola, le hago el siguiente pedido:\n\n${pide.map(([p, n]) => `• ${p.nombre}: ${n}`).join('\n')}\n\nQuedo atento. Gracias.`; pon();
+      if ($('tot')) $('tot').innerHTML = `Costo estimado del pedido: <b>${peso(pide.reduce((s, [p, n]) => s + n * (p.costo || 0), 0))}</b>`;
     };
     V.querySelectorAll('[data-pide]').forEach((i) => { i.oninput = arma; });
     $('tx').oninput = pon; $('fp').onsubmit = (v) => v.preventDefault(); arma();
@@ -262,7 +289,7 @@ ${falta.length ? `<div class="dos"><ul class="lista pedido">${falta.map((p) => `
     V.innerHTML = `${volver('data-ir="productos"')}<div class="cab"><h2>Agregar producto</h2></div><form class="panel" id="fn">${campos()}<label for="k">Cantidad</label><input id="k" type="number" min="0" max="999999" step="1" required><label for="m">Mínimo antes de reponer</label><input id="m" type="number" min="0" max="999999" step="1" value="5" required><div class="fila"><button class="b">Guardar</button><button type="button" class="b s" data-ir="productos">Cancelar</button></div></form>`;
     vigilaNombre();
     formu('fn', async (g) => {
-      const r = await enviar('productos', 'POST', { nombre: g('a'), lugar: g('l'), cant: +g('k'), min: +g('m') });
+      const r = await enviar('productos', 'POST', { nombre: g('a'), lugar: g('l'), cant: +g('k'), min: +g('m'), costo: +g('pc') });
       if (r) { ir('ficha', r.id); avisa('Producto guardado.'); }
     });
   },
@@ -271,11 +298,11 @@ ${falta.length ? `<div class="dos"><ul class="lista pedido">${falta.map((p) => `
     V.innerHTML = `${volver(`data-ficha="${id}"`)}<div class="cab"><h2>Editar producto</h2></div><form class="panel" id="fn">${campos(p)}<label for="m">Mínimo antes de reponer</label><input id="m" type="number" min="0" max="999999" step="1" value="${p.min}" required><div class="fila"><button class="b">Guardar</button><button type="button" class="b s" data-ficha="${id}">Cancelar</button></div></form>`;
     vigilaNombre(id);
     formu('fn', async (g) => {
-      const antes = version, r = await enviar(`productos/${id}`, 'PUT', { nombre: g('a'), lugar: g('l'), min: +g('m'), version });
+      const antes = version, r = await enviar(`productos/${id}`, 'PUT', { nombre: g('a'), lugar: g('l'), min: +g('m'), costo: +g('pc'), version });
       if (r) { ir('ficha', id); return avisa('Cambios guardados.'); }
       const n = busca(id); if (!n || !$('a')) return;
       version = n.version;
-      if (version !== antes) { $('a').value = n.nombre; $('l').value = n.lugar; $('m').value = n.min; }
+      if (version !== antes) { $('a').value = n.nombre; $('l').value = n.lugar; $('m').value = n.min; $('pc').value = n.costo || ''; }
     });
   },
   contar(id) {
@@ -352,6 +379,29 @@ ${falta.length ? `<div class="dos"><ul class="lista pedido">${falta.map((p) => `
     pinta(); $('fh').oninput = pinta;
     $('hc').onclick = () => csv('historial.csv', [['Fecha', 'Usuario', 'Acción', 'Producto', 'Cambio', 'Queda', 'Nota'], ...h.map((x) => [fecha(x.fecha), x.usuario, x.accion, x.nombre ?? '', x.n, x.queda ?? '', x.nota])]);
   },
+  // El informe del mes para el dueño o el contador: se imprime o se guarda como PDF.
+  async informe() {
+    V.innerHTML = '<h2>Informe</h2><p>Cargando…</p>';
+    const h = await api('historial').catch((x) => { avisa(x.message); return null; });
+    if (vista !== 'informe' || !h) return;
+    const ps = D.productos, hoy = new Date(), desde = new Date(hoy - 30 * 864e5), per = h.filter((x) => new Date(x.fecha) >= desde);
+    const suma = (accion) => Math.abs(per.filter((x) => x.accion === accion).reduce((s, x) => s + x.n, 0));
+    const usados = ps.filter((p) => p.usa).sort((a, b) => b.usa - a.usa).slice(0, 5);
+    const quietos = ps.filter((p) => !p.usa && p.cant).sort((a, b) => b.cant * (b.costo || 0) - a.cant * (a.costo || 0));
+    const pedir = ps.filter(pronto), defs = D.defectos.filter((d) => new Date(d.fecha) >= desde);
+    const dia = (f) => f.toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
+    const tabla = (cab, filas, pie = '') => `<div class="tabla panel"><table><thead><tr>${cab.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${filas.join('')}</tbody>${pie}</table></div>`;
+    V.innerHTML = `<div class="cab"><div><h2>Informe de inventario</h2><p class="suave">Del ${dia(desde)} al ${dia(hoy)}</p></div><div class="fila np"><button class="b s" data-csv="p">${ico('baja')}Excel</button><button class="b" data-imprime="1">${ico('impresora')}Imprimir o guardar PDF</button></div></div>
+<div class="kpis"><div class="kpi"><small>Valor en bodega</small><b>${peso(valor(ps))}</b><span>${ps.length} productos</span></div>
+<div class="kpi"><small>Entradas</small><b>${suma('Entrada').toLocaleString('es-CL')}</b><span>unidades recibidas</span></div>
+<div class="kpi"><small>Salidas</small><b>${suma('Salida').toLocaleString('es-CL')}</b><span>unidades usadas</span></div>
+<div class="kpi ${defs.length ? 'falta' : ''}"><small>Defectos</small><b>${defs.length}</b><span>${defs.reduce((s, d) => s + d.cant, 0)} unidades afectadas</span></div></div>
+<section class="bloque"><h3>Por comprar</h3>${pedir.length ? tabla(['Producto', 'Hay', 'Cobertura', 'Sugerido', 'Costo'], pedir.map((p) => `<tr><td>${e(p.nombre)}</td><td>${p.cant}</td><td>${dias(p) === null ? '—' : `${dias(p)} días`}</td><td>${sugerido(p)}</td><td>${p.costo ? peso(sugerido(p) * p.costo) : '—'}</td></tr>`),
+      `<tfoot><tr><td colspan="4">Total estimado</td><td>${peso(pedir.reduce((s, p) => s + sugerido(p) * (p.costo || 0), 0))}</td></tr></tfoot>`) : '<p class="vacio">No hay nada por comprar.</p>'}</section>
+<div class="dos"><section class="bloque"><h3>Lo más usado</h3>${usados.length ? tabla(['Producto', 'Salidas', 'Cobertura'], usados.map((p) => `<tr><td>${e(p.nombre)}</td><td>${p.usa}</td><td>${alcanza(p).replace('Alcanza para ', '')}</td></tr>`)) : '<p class="vacio">No hubo salidas.</p>'}</section>
+<section class="bloque"><h3>Sin movimiento en 30 días</h3>${quietos.length ? `<p class="suave">Plata detenida en bodega: <b>${peso(valor(quietos))}</b>. Conviene comprar menos de esto.</p>${tabla(['Producto', 'Hay', 'Valor'], quietos.map((p) => `<tr><td>${e(p.nombre)}</td><td>${p.cant}</td><td>${p.costo ? peso(p.cant * p.costo) : '—'}</td></tr>`))}` : '<p class="vacio">Todo tuvo movimiento.</p>'}</section></div>
+<p class="suave pie-inf">Generado el ${fecha(hoy)} con Inventario QR. La cobertura se calcula con el uso de los últimos 30 días.</p>`;
+  },
   etiquetas() {
     V.innerHTML = `<div class="cab np"><div><h2>Etiquetas QR</h2><p class="suave">Imprima, recorte y pegue cada código en su estante.</p></div><button class="b" data-imprime="1">${ico('impresora')}Imprimir</button></div><div class="et">${D.productos.map((p) => `<div>${codigoQr(p)}<span>${codigo(p.id)}</span>${e(p.nombre)}</div>`).join('')}</div>`;
   },
@@ -404,7 +454,7 @@ document.addEventListener('click', async (v) => {
   else if (d.filtro) { filtro = d.filtro; pintaLista(); $('filtros').querySelector('[aria-pressed=true]').focus(); }
   else if (d.completa) { $('q').value = consulta = d.completa; pintaLista(); $('q').focus(); }
   else if (d.imprime) print();
-  else if (d.csv) csv('inventario.csv', [['Código', 'Producto', 'Ubicación', 'Cantidad', 'Mínimo', 'Estado'], ...D.productos.map((p) => [codigo(p.id), p.nombre, p.lugar, p.cant, p.min, p.cant < p.min ? 'Reponer' : 'Bien'])]);
+  else if (d.csv) csv('inventario.csv', [['Código', 'Producto', 'Ubicación', 'Cantidad', 'Mínimo', 'Estado', 'Costo por unidad', 'Valor', 'Salidas 30 días', 'Días que alcanza'], ...D.productos.map((p) => [codigo(p.id), p.nombre, p.lugar, p.cant, p.min, p.cant < p.min ? 'Reponer' : 'Bien', p.costo ?? '', p.costo ? p.cant * p.costo : '', p.usa, dias(p) ?? ''])]);
   else if (d.resuelve) enviar(`defectos/${d.resuelve}/resolver`, 'POST', { resuelto: d.a === '1' });
   else if (d.activa) { if (await enviar(`usuarios/${d.activa}`, 'PUT', { activo: d.a === '1' })) ir('usuarios'); }
   else if (d.retirar && confirm('¿Retirar este producto? Su historial se conserva.')) {
