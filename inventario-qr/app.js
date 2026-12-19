@@ -1,5 +1,6 @@
 import { buscar, codigo, limpio } from './buscar.js';
 import { leer } from './importar.js';
+import { claveEmpresa, escribeRut, validaRut, verRut } from './rut.js';
 /* global qrcode, jsQR */
 // En la demostración pública no hay servidor: local.js guarda todo en el navegador.
 const LOCAL = globalThis.INVENTARIO_LOCAL, BASE = location.href.split('#')[0];
@@ -12,7 +13,7 @@ const ICONOS = {
   reloj: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.500 2', etiqueta: 'M4 4h8l8.500 8.500-8 8L4 12zM8 8v.01', lupa: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4.500 4.500',
   mas: 'M12 5v14M5 12h14', menos: 'M5 12h14', cerrar: 'M6 6l12 12M18 6 6 18', baja: 'M12 4v11M7 11l5 5 5-5M5 20h14', izq: 'M15 5l-7 7 7 7', der: 'M9 5l7 7-7 7',
   reinicia: 'M4 9h10a5.500 5.500 0 0 1 0 11H9M8 5 4 9l4 4', salir: 'M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M10 12h10M16 8l4 4-4 4', lapiz: 'M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19zM14 6.500l3.500 3.500', cuenta: 'M5 12.500l4.500 4.500L19 7', impresora: 'M7 8V4h10v4M7 17H4V9h16v8h-3M7 14h10v6H7z',
-  candado: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 15v2', subir: 'M12 16V5M7 10l5-5 5 5M5 20h14', lista: 'M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',
+  edificio: 'M4 20V5h10v15M14 10h6v10M2.5 20h19M7 9h4M7 13h4M7 17h4', candado: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 15v2', subir: 'M12 16V5M7 10l5-5 5 5M5 20h14', lista: 'M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',
   inicio: 'M3 11 12 4l9 7M5 9.5V20h5v-6h4v6h5V9.5', informe: 'M6 3h9l4 4v14H6zM14 3v5h5M9 17v-3M12.500 17v-6M16 17v-4', enviar: 'M4 12 20 4l-6 16-3-7zM11 13l9-9', copiar: 'M9 9h11v11H9zM5 15H4V4h11v1',
 };
 const ico = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONOS[n]}"/></svg>`;
@@ -49,7 +50,7 @@ async function api(ruta, metodo = 'GET', c) {
   const j = await r.json().catch(() => ({ error: 'Respuesta no válida.' }));
   if (r.status === 401 && D) fuera();
   if (j.configurar2 && D) { D = null; empezar().catch(() => fuera()); }
-  if (!r.ok) throw Object.assign(new Error(j.error), { estado: r.status, configurar2: j.configurar2, reinicia: j.reinicia });
+  if (!r.ok) throw Object.assign(new Error(j.error), { estado: r.status, configurar2: j.configurar2, reinicia: j.reinicia, parecido: j.parecido });
   return j;
 }
 
@@ -69,7 +70,12 @@ async function enviar(ruta, metodo, c, conOp = false) {
     c = { ...c, op: pendientes.get(k) };
   }
   try {
-    const r = await api(ruta, metodo, c);
+    let r;
+    try { r = await api(ruta, metodo, c); } catch (x) {
+      if (!x.parecido) throw x;
+      if (!confirm(x.message)) throw new Error('No se guardó. Use el producto que ya existe.');
+      r = await api(ruta, metodo, { ...c, confirmado: true });
+    }
     pendientes.delete(k);
     await cargar().catch(() => {});
     return r;
@@ -110,7 +116,7 @@ function fuera() {
   $('nav').hidden = $('salir').hidden = true; $('yo').textContent = ''; filtro = 'todos'; document.body.classList.add('fuera');
   pantallaEntrar();
 }
-const MADRE = { pedido: 'resumen', ficha: 'productos', nuevo: 'productos', editar: 'productos', contar: 'productos', reportar: 'defectos', importar: 'productos', toma: 'admin', seguridad: 'admin', etiquetas: 'admin', historial: 'admin', usuarios: 'admin', informe: 'admin' };
+const MADRE = { pedido: 'resumen', ficha: 'productos', nuevo: 'productos', editar: 'productos', contar: 'productos', reportar: 'defectos', importar: 'productos', toma: 'admin', empresas: 'admin', seguridad: 'admin', etiquetas: 'admin', historial: 'admin', usuarios: 'admin', informe: 'admin' };
 function ir(v, arg) {
   apaga(); vista = v; actual = arg; foto = ''; P[v](arg);
   $('nav').querySelectorAll('button').forEach((b) => [vista, MADRE[vista]].includes(b.dataset.ir) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
@@ -170,11 +176,11 @@ async function empezar() {
     return activarDos(await api('seguridad'), () => empezar());
   }
   document.body.classList.remove('fuera'); $('salir').innerHTML = ico(LOCAL ? 'reinicia' : 'salir'); $('salir').hidden = $('nav').hidden = false;
-  $('nav').innerHTML = [['resumen', 'Resumen', 'inicio'], ['productos', 'Productos', 'caja'], ['escanear', 'Escanear', 'qr'], ['defectos', 'Defectos', 'alerta'], ...(LOCAL ? [['informe', 'Informe', 'informe', 'grande'], ['historial', 'Historial', 'reloj', 'grande'], ['toma', 'Toma de inventario', 'lista', 'grande'], ['etiquetas', 'Etiquetas QR', 'etiqueta', 'grande'], ['seguridad', 'Seguridad', 'candado', 'grande']] : admin() ? [['admin', 'Administrar', 'ajustes', 'chico'], ...SECCIONES.map((x) => [...x, 'grande'])] : [['seguridad', 'Seguridad', 'candado']])].map(([k, t, i, c = '']) => `<button data-ir="${k}" class="${c}">${ico(i)}${t}</button>`).join('');
+  $('nav').innerHTML = [['resumen', 'Resumen', 'inicio'], ['productos', 'Productos', 'caja'], ['escanear', 'Escanear', 'qr'], ['defectos', 'Defectos', 'alerta'], ...(LOCAL ? [['informe', 'Informe', 'informe', 'grande'], ['historial', 'Historial', 'reloj', 'grande'], ['toma', 'Toma de inventario', 'lista', 'grande'], ['empresas', 'Empresas', 'edificio', 'grande'], ['etiquetas', 'Etiquetas QR', 'etiqueta', 'grande'], ['seguridad', 'Seguridad', 'candado', 'grande']] : admin() ? [['admin', 'Administrar', 'ajustes', 'chico'], ...SECCIONES.map((x) => [...x, 'grande'])] : [['seguridad', 'Seguridad', 'candado']])].map(([k, t, i, c = '']) => `<button data-ir="${k}" class="${c}">${ico(i)}${t}</button>`).join('');
   cuentaDefectos();
   conectar(); desdeEnlace();
 }
-const SECCIONES = [['informe', 'Informe', 'informe'], ['toma', 'Toma de inventario', 'lista'], ['usuarios', 'Usuarios', 'gente'], ['historial', 'Historial', 'reloj'], ['etiquetas', 'Etiquetas QR', 'etiqueta'], ['seguridad', 'Seguridad', 'candado']];
+const SECCIONES = [['informe', 'Informe', 'informe'], ['toma', 'Toma de inventario', 'lista'], ['empresas', 'Empresas', 'edificio'], ['usuarios', 'Usuarios', 'gente'], ['historial', 'Historial', 'reloj'], ['etiquetas', 'Etiquetas QR', 'etiqueta'], ['seguridad', 'Seguridad', 'candado']];
 function cuentaDefectos() {
   const b = $('nav').querySelector('[data-ir=defectos]'), n = D.defectos.filter((d) => !d.resuelto).length; if (!b) return;
   b.querySelector('b')?.remove(); if (n) b.insertAdjacentHTML('beforeend', `<b aria-label="${n} pendientes">${n}</b>`);
@@ -219,10 +225,42 @@ function pintaDefectos() {
 }
 const proveedores = (ps = D.productos) => [...new Set(ps.map((x) => x.proveedor).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
 const campos = (p = {}) => `<label for="a">Nombre</label><input id="a" maxlength="80" required autocomplete="off" value="${e(p.nombre)}"><p id="parecidos" class="suave" role="status"></p>
-<label for="l">Ubicación</label><input id="l" maxlength="80" required list="lugares" value="${e(p.lugar)}"><datalist id="lugares">${[...new Set(D.productos.map((x) => x.lugar))].map((x) => `<option value="${e(x)}">`).join('')}</datalist>
-<label for="pv">Proveedor <span class="opc">(opcional)</span></label><input id="pv" maxlength="80" list="provs" autocomplete="off" value="${e(p.proveedor || '')}"><datalist id="provs">${proveedores().map((x) => `<option value="${e(x)}">`).join('')}</datalist>
+<label for="l">Ubicación</label><input id="l" maxlength="80" required autocomplete="off" value="${e(p.lugar)}">
+<label for="pv">Proveedor <span class="opc">(opcional)</span></label><input id="pv" maxlength="80" autocomplete="off" placeholder="Nombre o RUT" value="${e(p.proveedor)}">
 <label for="pc">Costo por unidad, en pesos <span class="opc">(opcional)</span></label><input id="pc" type="number" min="0" max="99999999" step="1" inputmode="numeric" placeholder="Ej.: 3990" value="${p.costo || ''}"><p class="suave">Sirve para saber cuánta plata hay en bodega y cuánto cuesta cada pedido.</p>`;
+// El RUT suelto y con puntos: se encuentra de las dos formas.
+const paraBuscar = (es) => es.map((x) => ({ id: 'x', nombre: x.nombre, lugar: x.rut ? `${x.rut.replace('-', '')} ${verRut(x.rut)}` : '' }));
+// Sugerencias debajo del campo, aunque se escriba sin tildes, sin ñ o con un error.
+function autocompleta(id, opciones) {
+  const c = $(id), caja = document.createElement('div');
+  caja.className = 'suger'; caja.hidden = true; c.after(caja);
+  const pinta = () => {
+    const r = (c.value.trim() ? buscar(opciones, c.value).lista : opciones).filter((x) => x.nombre !== c.value).slice(0, 4);
+    caja.hidden = !r.length; caja.innerHTML = r.map((x) => `<button type="button">${e(x.nombre)}</button>`).join('');
+  };
+  c.addEventListener('input', pinta); c.addEventListener('focus', pinta);
+  c.addEventListener('blur', () => { caja.hidden = true; });
+  c.addEventListener('keydown', (v) => { if (v.key === 'Escape') caja.hidden = true; });
+  caja.onpointerdown = (v) => v.preventDefault(); // no perder el foco antes del toque
+  caja.onclick = (v) => { const b = v.target.closest('button'); if (b) { c.value = b.textContent; caja.hidden = true; } };
+}
+const campoRut = (id, v) => `<label for="${id}">RUT</label><input id="${id}" maxlength="20" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ej.: 76.543.210-K" value="${verRut(v)}"><p class="suave" id="${id}m" role="status"></p>`;
+// Avisa mientras se escribe si el RUT es falso o si ya es de otro.
+function vigilaRut(id, duenio) {
+  const c = $(id), m = $(id + 'm');
+  const revisa = (final) => {
+    const r = validaRut(c.value), de = r.rut && duenio(r.rut), malo = de ? `Ese RUT ya es de «${de}».` : r.error || '';
+    c.setCustomValidity(c.value.trim() ? malo : '');
+    const decir = malo && c.value.trim() && (final || de || /no existe|no es real|de más|solo lleva/.test(malo) && c.value.replace(/\D/g, '').length > 7);
+    m.textContent = decir ? malo : r.rut && !de ? 'RUT correcto.' : ''; m.className = decir ? 'mal' : 'suave';
+  };
+  c.oninput = () => { if (c.selectionStart === c.value.length) c.value = escribeRut(c.value); revisa(false); };
+  c.onblur = () => revisa(true);
+  if (c.value) revisa(false);
+}
 function vigilaNombre(id) {
+  autocompleta('l', [...new Set(D.productos.map((x) => x.lugar))].map((nombre) => ({ id: 'x', nombre, lugar: '' })));
+  autocompleta('pv', paraBuscar(D.empresas));
   $('a').oninput = () => {
     const q = $('a').value, r = limpio(q).length > 2 ? buscar(D.productos.filter((p) => p.id !== id), q).lista.slice(0, 3) : [];
     $('parecidos').textContent = r.length ? 'Ya existe algo parecido: ' + r.map((p) => `${p.nombre} (${codigo(p.id)})`).join(', ') : '';
@@ -257,7 +295,7 @@ ${!LOCAL && admin() && !D.yo.dos ? `<button class="protege" data-ir="seguridad">
 ${verHistorial() ? '<section class="panel grafico" id="gr" aria-busy="true"><div class="gcab"><div><h3>Salidas por día</h3><p class="suave">Unidades usadas en los últimos 14 días</p></div></div><div class="barras-vacio"></div></section>' : ''}
 <div class="dos"><section><h3>Necesita atención</h3>${atencion.length ? `<ul class="lista">${atencion.map((p) => `<li><button class="item" data-ficha="${p.id}"><span>${e(p.nombre)}<small>Hay ${p.cant}, mínimo ${p.min}. ${alcanza(p)}.</small></span>${p.cant < p.min ? tag(p) : '<span class="tag justo">Esta semana</span>'}</button></li>`).join('')}</ul>` : '<p class="vacio">Todo está sobre el mínimo y alcanza para más de una semana.</p>'}</section>
 ${verHistorial() ? '<section><h3>Última actividad</h3><ul class="lista" id="act"><li class="item suave">Cargando…</li></ul></section>' : ''}</div>
-<div class="fila atajos">${LOCAL ? `<button class="b s" data-ir="informe">${ico('informe')}Informe</button><button class="b s" data-ir="historial">${ico('reloj')}Historial</button><button class="b s" data-ir="toma">${ico('lista')}Toma de inventario</button><button class="b s" data-ir="etiquetas">${ico('etiqueta')}Etiquetas QR</button><button class="b s" data-ir="seguridad">${ico('candado')}Seguridad</button>` : ''}</div>`;
+<div class="fila atajos">${LOCAL ? `<button class="b s" data-ir="informe">${ico('informe')}Informe</button><button class="b s" data-ir="historial">${ico('reloj')}Historial</button><button class="b s" data-ir="toma">${ico('lista')}Toma de inventario</button><button class="b s" data-ir="empresas">${ico('edificio')}Empresas</button><button class="b s" data-ir="etiquetas">${ico('etiqueta')}Etiquetas QR</button><button class="b s" data-ir="seguridad">${ico('candado')}Seguridad</button>` : ''}</div>`;
     if (!verHistorial()) return;
     const h = await api('historial').catch(() => null);
     if (!h || vista !== 'resumen' || !$('act')) return;
@@ -393,15 +431,44 @@ ${falta.length ? `<div class="dos"><div><ul class="lista pedido">${falta.map((p)
   admin() {
     V.innerHTML = `<div class="cab"><h2>Administrar</h2></div><ul class="lista menu">${SECCIONES.map(([k, t, i]) => `<li><button class="item" data-ir="${k}">${ico(i)}${t}${ico('der')}</button></li>`).join('')}</ul>`;
   },
+  // Empresas proveedoras: un nombre y un RUT por empresa, sin repetir.
+  empresas(id) {
+    const x = D.empresas.find((m) => m.id === id), usan = (m) => D.productos.filter((p) => p.proveedor === m.nombre).length;
+    V.innerHTML = `<div class="cab"><div><h2>Empresas</h2><p class="suave">Sus proveedores. No se puede repetir el nombre ni el RUT.</p></div></div><div class="dos"><div><div class="busca">${ico('lupa')}<input id="be" aria-label="Buscar por nombre o RUT" autocomplete="off" placeholder="Nombre o RUT"></div><ul class="lista" id="le"></ul><p class="vacio" id="ne" hidden></p></div>
+<div><h3>${x ? 'Editar empresa' : 'Agregar empresa'}</h3><form class="panel" id="fe2"><label for="en">Nombre</label><input id="en" maxlength="80" required autocomplete="off" value="${e(x?.nombre)}"><p class="mal" id="enm" role="status"></p>${campoRut('et', x?.rut)}<div class="fila"><button class="b">Guardar</button>${x ? `<button type="button" class="b s" data-ir="empresas">Cancelar</button>${usan(x) ? '' : '<button type="button" class="b r" id="eq">Quitar</button>'}` : ''}</div></form></div></div>`;
+    const otras = D.empresas.filter((m) => m.id !== id);
+    const pinta = () => {
+      const q = $('be').value, r = q.trim() ? buscar(paraBuscar(D.empresas), q) : { lista: D.empresas };
+      $('le').hidden = !r.lista.length; $('ne').hidden = !!r.lista.length; $('ne').textContent = q.trim() ? `No hay empresas con «${q}».` : 'Todavía no hay empresas.';
+      $('le').innerHTML = r.lista.map((m) => { const real = D.empresas.find((k) => k.nombre === m.nombre); return `<li><button class="item" data-empresa="${real.id}"><span>${e(real.nombre)}<small>${real.rut ? verRut(real.rut) : 'Sin RUT'} · ${usan(real)} ${usan(real) === 1 ? 'producto' : 'productos'}</small></span>${real.rut ? ico('lapiz') : '<span class="tag falta">Falta RUT</span>'}</button></li>`; }).join('');
+      $('le').querySelectorAll('[data-empresa]').forEach((b) => { b.onclick = () => ir('empresas', +b.dataset.empresa); });
+    };
+    pinta(); $('be').oninput = pinta;
+    $('en').oninput = () => {
+      const k = claveEmpresa($('en').value), r = k && otras.find((m) => claveEmpresa(m.nombre) === k), m = r ? `Ya existe «${r.nombre}».` : '';
+      $('enm').textContent = m; $('en').setCustomValidity(m);
+    };
+    vigilaRut('et', (rut) => otras.find((m) => m.rut === rut)?.nombre);
+    if (x) $('en').scrollIntoView({ block: 'center' });
+    formu('fe2', async (g) => {
+      const r = await enviar(x ? `empresas/${id}` : 'empresas', x ? 'PUT' : 'POST', { nombre: g('en'), rut: g('et') });
+      if (r) { ir('empresas'); avisa('Empresa guardada.'); }
+    });
+    if ($('eq')) $('eq').onclick = async () => { if (confirm(`¿Quitar «${x.nombre}»?`) && await enviar(`empresas/${id}/retirar`, 'POST', {})) { ir('empresas'); avisa('Empresa quitada.'); } };
+  },
   async usuarios() {
     V.innerHTML = '<h2>Usuarios</h2><p>Cargando…</p>';
     const u = await api('usuarios').catch((x) => { avisa(x.message); return []; });
     if (vista !== 'usuarios') return;
-    V.innerHTML = `<div class="cab"><h2>Usuarios</h2></div><div class="dos"><ul class="lista">${u.map((x) => `<li class="item"><span>${e(x.usuario)}<small>${x.rol === 'admin' ? 'Administrador' : 'Operador'} · ${x.activo ? 'Activo' : 'Bloqueado'} · ${x.dos ? 'Con 2 pasos' : 'Sin 2 pasos'}</small></span>${x.usuario === D.yo.usuario ? '<span class="suave">Usted</span>' : `<span class="acciones">${x.dos ? `<button class="b s" data-quitados="${x.id}" data-u="${e(x.usuario)}">Quitar 2 pasos</button>` : ''}<button class="b s" data-activa="${x.id}" data-a="${x.activo ? 0 : 1}">${x.activo ? 'Bloquear' : 'Activar'}</button></span>`}</li>`).join('')}</ul>
-<div><h3>Crear usuario</h3><form class="panel" id="fu"><label for="us">Usuario</label><input id="us" required autocomplete="off" autocapitalize="none"><label for="ro">Permiso</label><select id="ro"><option value="operador">Operador</option><option value="admin">Administrador</option></select><p class="suave">El operador mueve stock y reporta defectos. El administrador puede todo.</p><label for="cl">Contraseña, mínimo 10 caracteres</label><input id="cl" type="password" minlength="10" required autocomplete="new-password"><div class="fila"><button class="b">Crear usuario</button></div></form>
+    V.innerHTML = `<div class="cab"><h2>Usuarios</h2></div><div class="dos"><ul class="lista">${u.map((x) => `<li class="item"><span>${e(x.usuario)}<small>${x.rut ? verRut(x.rut) : 'Falta RUT'} · ${x.rol === 'admin' ? 'Administrador' : 'Operador'} · ${x.activo ? 'Activo' : 'Bloqueado'} · ${x.dos ? 'Con 2 pasos' : 'Sin 2 pasos'}</small></span>${x.usuario === D.yo.usuario ? '<span class="suave">Usted</span>' : `<span class="acciones">${x.dos ? `<button class="b s" data-quitados="${x.id}" data-u="${e(x.usuario)}">Quitar 2 pasos</button>` : ''}<button class="b s" data-activa="${x.id}" data-a="${x.activo ? 0 : 1}">${x.activo ? 'Bloquear' : 'Activar'}</button></span>`}</li>`).join('')}</ul>
+<div><h3>Crear usuario</h3><form class="panel" id="fu"><label for="us">Usuario</label><input id="us" required autocomplete="off" autocapitalize="none">${campoRut('ur')}<label for="ro">Permiso</label><select id="ro"><option value="operador">Operador</option><option value="admin">Administrador</option></select><p class="suave">El operador mueve stock y reporta defectos. El administrador puede todo.</p><label for="cl">Contraseña, mínimo 10 caracteres</label><input id="cl" type="password" minlength="10" required autocomplete="new-password"><div class="fila"><button class="b">Crear usuario</button></div></form>
+<h3 class="sep">Agregar o corregir un RUT</h3><form class="panel" id="fr"><label for="ru">Usuario</label><select id="ru">${u.map((x) => `<option value="${x.id}">${e(x.usuario)}</option>`).join('')}</select>${campoRut('rr')}<div class="fila"><button class="b">Guardar RUT</button></div></form>
 <h3 class="sep">Cambiar la contraseña de otra persona</h3><form class="panel" id="fc"><label for="cu">Usuario</label><select id="cu" required>${u.filter((x) => x.usuario !== D.yo.usuario).map((x) => `<option value="${x.id}">${e(x.usuario)}</option>`).join('')}</select><label for="cn">Contraseña nueva</label><input id="cn" type="password" minlength="10" required autocomplete="new-password"><div class="fila"><button class="b">Cambiar</button></div></form></div></div>`;
+    vigilaRut('ur', (r) => u.find((x) => x.rut === r)?.usuario);
+    vigilaRut('rr', (r) => u.find((x) => x.rut === r && x.id !== +$('ru').value)?.usuario);
+    formu('fr', async (g) => { if (await enviar(`usuarios/${g('ru')}`, 'PUT', { rut: g('rr') })) { ir('usuarios'); avisa('RUT guardado.'); } });
     formu('fu', async (g) => {
-      if (await enviar('usuarios', 'POST', { usuario: g('us'), rol: g('ro'), contrasena: $('cl').value })) { ir('usuarios'); avisa('Usuario creado.'); }
+      if (await enviar('usuarios', 'POST', { usuario: g('us'), rut: g('ur'), rol: g('ro'), contrasena: $('cl').value })) { ir('usuarios'); avisa('Usuario creado.'); }
     });
     formu('fc', async (g) => {
       if (await enviar(`usuarios/${g('cu')}`, 'PUT', { contrasena: $('cn').value }) && D) { ir('usuarios'); avisa('Contraseña cambiada. Se cerraron sus sesiones.'); }

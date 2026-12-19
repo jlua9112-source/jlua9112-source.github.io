@@ -4,6 +4,8 @@ export const limpio = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]
 // Para saber si dos nombres son el mismo producto: «Cinta» y «cínta» sí; «caña» y «cana», o «1/2», «1.2» y «12», no.
 export const clave = (s) => String(s).normalize('NFC').toLowerCase().replace(/ñ/g, '\u0001').replace(/(?<=\d)[.,](?=\d)/g, '\u0002').replace(/(?<=\d)\/(?=\d)/g, '\u0003')
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\u0001-\u0003]+/g, ' ').trim().replace(/\u0001/g, 'ñ').replace(/\u0002/g, '.').replace(/\u0003/g, '/');
+// Igual, pero sin distinguir ñ: sirve para avisar «¿no será el mismo?».
+export const parecido = (s) => clave(s).replace(/ñ/g, 'n');
 
 // Letras de diferencia entre dos palabras; deja de contar al pasar de 2.
 function distancia(a, b) {

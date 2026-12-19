@@ -1,5 +1,5 @@
 // Lee una planilla pegada desde Excel o un archivo CSV y la convierte en productos listos para revisar.
-import { clave, limpio } from './buscar.js';
+import { clave, limpio, parecido } from './buscar.js';
 
 export const MAXIMO_FILAS = 500;
 const COLUMNAS = {
@@ -38,7 +38,7 @@ export function leer(texto, existentes = []) {
   if (!('nombre' in pos) || !('cant' in pos)) return { error: 'La primera fila debe tener los títulos. Faltan «Producto» o «Cantidad».' };
   if (!resto.length) return { error: 'Solo vienen los títulos. Agregue al menos un producto.' };
   if (resto.length > MAXIMO_FILAS) return { error: `Son ${resto.length} productos. Importe hasta ${MAXIMO_FILAS} por vez.` };
-  const ya = new Set(existentes.map((p) => clave(p.nombre))), vistos = new Set();
+  const ya = new Set(existentes.map((p) => clave(p.nombre))), vistos = new Set(), casi = new Map(existentes.map((p) => [parecido(p.nombre), p]));
   return {
     filas: resto.map((f, i) => {
       const v = (k) => f[pos[k]] ?? '', k = clave(v('nombre'));
@@ -51,7 +51,9 @@ export function leer(texto, existentes = []) {
       else if (!(p.costo <= 99999999)) problema = 'El costo no es un número entero';
       else if (ya.has(k)) { problema = 'Ya existe, no se toca'; repetido = true; }
       else if (vistos.has(k)) { problema = 'Repetido en la planilla'; repetido = true; }
-      vistos.add(k);
+      // «Cana» cuando ya hay «Caña»: casi siempre es un error de tipeo, así que no entra solo.
+      else if (casi.has(parecido(p.nombre))) { const par = casi.get(parecido(p.nombre)); problema = `Se parece a «${par.nombre}»`; repetido = true; }
+      vistos.add(k); if (k && !casi.has(parecido(p.nombre))) casi.set(parecido(p.nombre), p);
       return { fila: i + 2, ...p, problema, repetido };
     }),
   };

@@ -1,10 +1,11 @@
 // Reemplaza al servidor en la demostración: todo se guarda en el navegador de quien la prueba.
-import { clave } from './buscar.js';
+import { clave, parecido } from './buscar.js';
+import { claveEmpresa, pareceRut, validaRut } from './rut.js';
 
-const CLAVE = 'inventario-demo-5', DIAS = 30;
+const CLAVE = 'inventario-demo-6', DIAS = 30;
 const hace = (min) => new Date(Date.now() - min * 60e3).toISOString();
 const inicial = () => {
-  const D = { productos: [], mov: [], defectos: [], ultimo: 0 };
+  const D = { productos: [], mov: [], defectos: [], ultimo: 0, empresas: [['Aseo Central', '99999903-4'], ['Embalajes del Sur', '99999902-6'], ['Seguridad Andes', '99999901-8']].map(([nombre, rut], i) => ({ id: i + 1, nombre, rut })) };
   // Nombre, ubicación, cantidad, mínimo, costo por unidad, cuánto se usa al día y proveedor.
   const base = [['Guantes de nitrilo, caja', 'Bodega A, estante 1', 29, 10, 6990, 1.1, 'Seguridad Andes'], ['Guantes de cuero, par', 'Bodega A, estante 1', 12, 5, 3490, 0.3, 'Seguridad Andes'], ['Cinta de embalaje', 'Bodega A, estante 2', 6, 12, 1290, 1.4, 'Embalajes del Sur'], ['Cinta de peligro', 'Bodega A, estante 2', 14, 4, 2490, 0, 'Seguridad Andes'],
     ['Caja de cartón 40 x 30', 'Bodega B, pasillo 1', 154, 50, 450, 5.5, 'Embalajes del Sur'], ['Caja de cartón 60 x 40', 'Bodega B, pasillo 1', 95, 50, 690, 1.8, 'Embalajes del Sur'], ['Film para pallet', 'Bodega B, pasillo 2', 8, 8, 8990, 1.6, 'Embalajes del Sur'], ['Alcohol gel 1 litro', 'Bodega C, estante 1', 3, 6, 3990, 0.5, 'Aseo Central'],
@@ -38,9 +39,30 @@ const producto = (id) => D.productos.find((p) => p.id === id && !p.retirado) ?? 
 const entero = (n, min) => { if (!Number.isSafeInteger(n) || n < min || n > 999999) falla('Escriba un número entero válido.'); return n; };
 const pesos = (n) => { if (!Number.isSafeInteger(n) || n < 0 || n > 99999999) falla('Escriba el costo en pesos, sin puntos ni decimales.'); return n; };
 const texto = (s) => s?.trim() || falla('Complete los datos.');
+const rutDe = (v) => { const r = validaRut(v); return r.rut ?? falla(r.error); };
+const idEmpresa = () => Math.max(0, ...D.empresas.map((x) => x.id)) + 1;
+function empresaDe(v) {
+  const s = String(v ?? '').trim(); if (!s) return '';
+  if (pareceRut(s)) { const r = rutDe(s); return (D.empresas.find((x) => x.rut === r) ?? falla('No hay una empresa con ese RUT. Regístrela primero en «Empresas».')).nombre; }
+  const k = claveEmpresa(s) || falla('El proveedor debe tener letras o números.'), ya = D.empresas.find((x) => claveEmpresa(x.nombre) === k);
+  if (!ya) D.empresas.push({ id: idEmpresa(), nombre: s, rut: null });
+  return ya?.nombre ?? s;
+}
+function empresaUnica({ nombre, rut }, id) {
+  const s = texto(nombre), k = claveEmpresa(s) || falla('El nombre debe tener letras o números.'), r = rutDe(rut), otras = D.empresas.filter((x) => x.id !== id);
+  if (pareceRut(s)) falla('Escriba el nombre de la empresa, no el RUT.');
+  const a = otras.find((x) => claveEmpresa(x.nombre) === k), b = otras.find((x) => x.rut === r);
+  if (a) falla(`Ya existe la empresa «${a.nombre}».`, 409);
+  if (b) falla(`Ese RUT ya es de «${b.nombre}».`, 409);
+  return { nombre: s, rut: r };
+}
+function sinParecido(nombre, confirmado, id) {
+  const r = !confirmado && D.productos.find((p) => !p.retirado && p.id !== id && parecido(p.nombre) === parecido(nombre));
+  if (r) throw Object.assign(new Error(`Ya existe «${r.nombre}» en ${r.lugar}. ¿«${nombre}» es otro producto?`), { estado: 409, parecido: true });
+}
 const agrega = (c) => {
-  unico(c.nombre); texto(c.lugar); entero(c.cant, 0); entero(c.min, 0); pesos(c.costo ?? 0);
-  const p = { id: ++D.ultimo, nombre: c.nombre, lugar: c.lugar, cant: c.cant, min: c.min, costo: c.costo ?? 0, proveedor: c.proveedor ?? '', version: 1 };
+  unico(c.nombre); sinParecido(c.nombre, c.confirmado); texto(c.lugar); entero(c.cant, 0); entero(c.min, 0); pesos(c.costo ?? 0);
+  const p = { id: ++D.ultimo, nombre: c.nombre, lugar: c.lugar, cant: c.cant, min: c.min, costo: c.costo ?? 0, proveedor: empresaDe(c.proveedor), version: 1 };
   D.productos.push(p); return p;
 };
 function unico(nombre, id) {
@@ -61,6 +83,7 @@ const ORDENES = {
     return {
     yo: { usuario: 'Demostración', rol: 'admin' },
     productos: D.productos.filter((p) => !p.retirado).map((p) => ({ costo: 0, ...p, usa: usa(p.id) })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
+    empresas: [...D.empresas].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
     defectos: D.defectos.map((d) => ({ ...d, nombre: D.productos.find((p) => p.id === d.p).nombre, usuario: d.u ?? 'usted' })).sort((a, b) => a.resuelto - b.resuelto || b.id - a.id),
     };
   },
@@ -81,10 +104,21 @@ const ORDENES = {
     for (const [p, cant] of otros) cambia(p, cant - p.cant, 'Conteo', `Toma de inventario · ${lugar}`);
     return { contados: lista.length, diferencias: otros.length };
   },
+  'POST empresas': (_, c) => { const x = { id: idEmpresa(), ...empresaUnica(c) }; D.empresas.push(x); return { id: x.id }; },
+  'PUT empresas': (id, c) => {
+    const x = D.empresas.find((m) => m.id === id) ?? falla('Esa empresa no existe.', 404), n = empresaUnica(c, id);
+    for (const p of D.productos) if (p.proveedor === x.nombre && n.nombre !== x.nombre) { p.proveedor = n.nombre; p.version++; }
+    Object.assign(x, n); return {};
+  },
+  'POST empresas retirar': (id) => {
+    const x = D.empresas.find((m) => m.id === id) ?? falla('Esa empresa no existe.', 404);
+    if (D.productos.some((p) => !p.retirado && p.proveedor === x.nombre)) falla('Todavía hay productos de esta empresa.', 409);
+    D.empresas = D.empresas.filter((m) => m !== x); return {};
+  },
   'GET seguridad': () => ({ rol: 'admin', dos: false }),
   'PUT productos': (id, c) => {
-    const p = producto(id), costo = c.costo ?? p.costo ?? 0; unico(c.nombre, id); texto(c.lugar); entero(c.min, 0); pesos(costo);
-    Object.assign(p, { nombre: c.nombre, lugar: c.lugar, min: c.min, costo, proveedor: c.proveedor ?? p.proveedor ?? '', version: p.version + 1 }); anota(p, 'Edición');
+    const p = producto(id), costo = c.costo ?? p.costo ?? 0; unico(c.nombre, id); if (clave(c.nombre) !== clave(p.nombre)) sinParecido(c.nombre, c.confirmado, id); texto(c.lugar); entero(c.min, 0); pesos(costo);
+    Object.assign(p, { nombre: c.nombre, lugar: c.lugar, min: c.min, costo, proveedor: empresaDe(c.proveedor ?? p.proveedor), version: p.version + 1 }); anota(p, 'Edición');
     return {};
   },
   'POST productos mover': (id, { n, nota }) => {
