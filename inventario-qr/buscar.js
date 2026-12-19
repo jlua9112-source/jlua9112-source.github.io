@@ -1,6 +1,9 @@
 // Búsqueda por nombre, ubicación o código, con letras y números mezclados y sin importar tildes.
 export const codigo = (id) => 'P' + String(id).padStart(3, '0');
 export const limpio = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+// Para saber si dos nombres son el mismo producto: «Cinta» y «cínta» sí; «caña» y «cana», o «1/2», «1.2» y «12», no.
+export const clave = (s) => String(s).normalize('NFC').toLowerCase().replace(/ñ/g, '\u0001').replace(/(?<=\d)[.,](?=\d)/g, '\u0002').replace(/(?<=\d)\/(?=\d)/g, '\u0003')
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\u0001-\u0003]+/g, ' ').trim().replace(/\u0001/g, 'ñ').replace(/\u0002/g, '.').replace(/\u0003/g, '/');
 
 // Letras de diferencia entre dos palabras; deja de contar al pasar de 2.
 function distancia(a, b) {

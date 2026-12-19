@@ -1,15 +1,15 @@
 // Reemplaza al servidor en la demostración: todo se guarda en el navegador de quien la prueba.
-import { limpio } from './buscar.js';
+import { clave } from './buscar.js';
 
-const CLAVE = 'inventario-demo-4', DIAS = 30;
+const CLAVE = 'inventario-demo-5', DIAS = 30;
 const hace = (min) => new Date(Date.now() - min * 60e3).toISOString();
 const inicial = () => {
   const D = { productos: [], mov: [], defectos: [], ultimo: 0 };
-  // Nombre, ubicación, cantidad, mínimo, costo por unidad y cuánto se usa al día.
-  const base = [['Guantes de nitrilo, caja', 'Bodega A, estante 1', 29, 10, 6990, 1.1], ['Guantes de cuero, par', 'Bodega A, estante 1', 12, 5, 3490, 0.3], ['Cinta de embalaje', 'Bodega A, estante 2', 6, 12, 1290, 1.4], ['Cinta de peligro', 'Bodega A, estante 2', 14, 4, 2490, 0],
-    ['Caja de cartón 40 x 30', 'Bodega B, pasillo 1', 154, 50, 450, 5.5], ['Caja de cartón 60 x 40', 'Bodega B, pasillo 1', 95, 50, 690, 1.8], ['Film para pallet', 'Bodega B, pasillo 2', 8, 8, 8990, 1.6], ['Alcohol gel 1 litro', 'Bodega C, estante 1', 3, 6, 3990, 0.5],
-    ['Casco de seguridad blanco', 'Bodega A, estante 3', 24, 6, 4990, 0], ['Bolsas de basura 80 litros', 'Bodega C, estante 2', 7, 10, 1990, 0.8]];
-  for (const [nombre, lugar, cant, min, costo] of base) D.productos.push({ id: ++D.ultimo, nombre, lugar, cant, min, costo, version: 1 });
+  // Nombre, ubicación, cantidad, mínimo, costo por unidad, cuánto se usa al día y proveedor.
+  const base = [['Guantes de nitrilo, caja', 'Bodega A, estante 1', 29, 10, 6990, 1.1, 'Seguridad Andes'], ['Guantes de cuero, par', 'Bodega A, estante 1', 12, 5, 3490, 0.3, 'Seguridad Andes'], ['Cinta de embalaje', 'Bodega A, estante 2', 6, 12, 1290, 1.4, 'Embalajes del Sur'], ['Cinta de peligro', 'Bodega A, estante 2', 14, 4, 2490, 0, 'Seguridad Andes'],
+    ['Caja de cartón 40 x 30', 'Bodega B, pasillo 1', 154, 50, 450, 5.5, 'Embalajes del Sur'], ['Caja de cartón 60 x 40', 'Bodega B, pasillo 1', 95, 50, 690, 1.8, 'Embalajes del Sur'], ['Film para pallet', 'Bodega B, pasillo 2', 8, 8, 8990, 1.6, 'Embalajes del Sur'], ['Alcohol gel 1 litro', 'Bodega C, estante 1', 3, 6, 3990, 0.5, 'Aseo Central'],
+    ['Casco de seguridad blanco', 'Bodega A, estante 3', 24, 6, 4990, 0, 'Seguridad Andes'], ['Bolsas de basura 80 litros', 'Bodega C, estante 2', 7, 10, 1990, 0.8, 'Aseo Central']];
+  for (const [nombre, lugar, cant, min, costo, , proveedor] of base) D.productos.push({ id: ++D.ultimo, nombre, lugar, cant, min, costo, proveedor, version: 1 });
   // Una semana de uso: María trabaja en bodega y Pedro recibe las facturas.
   const semana = [[3, 'Salida', -2, 25, 'María'], [1, 'Salida', -1, 40, 'María'], [10, 'Salida', -3, 75, 'María'], [5, 'Salida por defecto', -6, 140, 'María', 'Llegaron aplastadas por un lado.'], [8, 'Salida', -2, 190, 'María'],
     [1, 'Entrada', 12, 1500, 'Pedro', 'Factura 4821'], [6, 'Salida', -15, 1620, 'María'], [3, 'Salida', -4, 1700, 'María'], [9, 'Entrada', 10, 2950, 'Pedro', 'Factura 4807'], [7, 'Salida', -2, 3000, 'María'],
@@ -38,9 +38,14 @@ const producto = (id) => D.productos.find((p) => p.id === id && !p.retirado) ?? 
 const entero = (n, min) => { if (!Number.isSafeInteger(n) || n < min || n > 999999) falla('Escriba un número entero válido.'); return n; };
 const pesos = (n) => { if (!Number.isSafeInteger(n) || n < 0 || n > 99999999) falla('Escriba el costo en pesos, sin puntos ni decimales.'); return n; };
 const texto = (s) => s?.trim() || falla('Complete los datos.');
+const agrega = (c) => {
+  unico(c.nombre); texto(c.lugar); entero(c.cant, 0); entero(c.min, 0); pesos(c.costo ?? 0);
+  const p = { id: ++D.ultimo, nombre: c.nombre, lugar: c.lugar, cant: c.cant, min: c.min, costo: c.costo ?? 0, proveedor: c.proveedor ?? '', version: 1 };
+  D.productos.push(p); return p;
+};
 function unico(nombre, id) {
-  if (!limpio(texto(nombre))) falla('El nombre debe tener letras o números.');
-  const r = D.productos.find((p) => !p.retirado && p.id !== id && limpio(p.nombre) === limpio(nombre));
+  if (!clave(texto(nombre))) falla('El nombre debe tener letras o números.');
+  const r = D.productos.find((p) => !p.retirado && p.id !== id && clave(p.nombre) === clave(nombre));
   if (r) falla(`Ya existe «${r.nombre}» en ${r.lugar}.`, 409);
 }
 const anota = (p, accion, n = 0, nota = '') => { D.mov.unshift({ p: p.id, accion, n, queda: p.cant, nota, fecha: new Date().toISOString() }); D.mov.length = Math.min(D.mov.length, 500); };
@@ -62,14 +67,24 @@ const ORDENES = {
   'GET productos movimientos': (id) => D.mov.filter((m) => m.p === id).slice(0, 8).map((m) => ({ ...m, usuario: m.u ?? 'usted' })),
   'GET historial': () => D.mov.map((m, i) => ({ id: i, fecha: m.fecha, accion: m.accion, n: m.n, queda: m.queda ?? '', nota: m.nota ?? '', usuario: m.u ?? 'usted', nombre: D.productos.find((p) => p.id === m.p)?.nombre })),
   'POST productos': (_, c) => {
-    unico(c.nombre); texto(c.lugar); entero(c.cant, 0); entero(c.min, 0); pesos(c.costo ?? 0);
-    const p = { id: ++D.ultimo, nombre: c.nombre, lugar: c.lugar, cant: c.cant, min: c.min, costo: c.costo ?? 0, version: 1 };
-    D.productos.push(p); anota(p, 'Producto nuevo', p.cant);
+    const p = agrega(c); anota(p, 'Producto nuevo', p.cant);
     return { id: p.id };
   },
+  'POST importar': (_, { filas }) => {
+    filas.forEach((c, i) => { try { anota(agrega(c), 'Producto nuevo', c.cant, 'Importado'); } catch (x) { falla(`Producto ${i + 1}: ${x.message} No se guardó ninguno.`, x.estado); } });
+    return { creados: filas.length };
+  },
+  'POST tomas': (_, { lugar, lista }) => {
+    const dif = lista.map((x) => [producto(x.id), entero(x.cant, 0), x.version]);
+    if (dif.some(([p, , v]) => p.version !== v)) falla('Algo cambió mientras contaba. Revise y guarde de nuevo.', 409);
+    const otros = dif.filter(([p, cant]) => p.cant !== cant);
+    for (const [p, cant] of otros) cambia(p, cant - p.cant, 'Conteo', `Toma de inventario · ${lugar}`);
+    return { contados: lista.length, diferencias: otros.length };
+  },
+  'GET seguridad': () => ({ rol: 'admin', dos: false }),
   'PUT productos': (id, c) => {
     const p = producto(id), costo = c.costo ?? p.costo ?? 0; unico(c.nombre, id); texto(c.lugar); entero(c.min, 0); pesos(costo);
-    Object.assign(p, { nombre: c.nombre, lugar: c.lugar, min: c.min, costo, version: p.version + 1 }); anota(p, 'Edición');
+    Object.assign(p, { nombre: c.nombre, lugar: c.lugar, min: c.min, costo, proveedor: c.proveedor ?? p.proveedor ?? '', version: p.version + 1 }); anota(p, 'Edición');
     return {};
   },
   'POST productos mover': (id, { n, nota }) => {
@@ -92,9 +107,29 @@ const ORDENES = {
   'POST defectos resolver': (id, { resuelto }) => { const d = D.defectos.find((x) => x.id === id) ?? falla('Ese reporte no existe.', 404); d.resuelto = resuelto ? 1 : 0; return {}; },
 };
 
+// Los 2 pasos se pueden probar de verdad con el celular, pero aquí no hay cuentas que proteger: nada se guarda.
+const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', azar = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => LETRAS[x % 32]).join('');
+let secreto = '';
+async function codigoDe(vuelta) {
+  const bits = [...secreto].map((c) => LETRAS.indexOf(c).toString(2).padStart(5, '0')).join(''), b = new DataView(new ArrayBuffer(8)); b.setBigUint64(0, BigInt(vuelta));
+  const k = await crypto.subtle.importKey('raw', Uint8Array.from(bits.match(/.{8}/g), (x) => parseInt(x, 2)), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+  const h = new DataView(await crypto.subtle.sign('HMAC', k, b));
+  return String((h.getUint32(h.getUint8(19) & 15) & 0x7fffffff) % 1e6).padStart(6, '0');
+}
+const SEGURIDAD = {
+  iniciar() { secreto = azar(32); return { secreto, uri: `otpauth://totp/Inventario%20QR:prueba?secret=${secreto}&issuer=Inventario%20QR` }; },
+  async activar({ codigo }) {
+    const v = Math.floor(Date.now() / 30e3), buenos = await Promise.all([v, v - 1, v + 1].map(codigoDe));
+    if (!buenos.includes(String(codigo).replace(/\s/g, ''))) falla('El código no calza. Revise que la hora del celular esté en automático.');
+    return { codigos: Array.from({ length: 8 }, () => azar(10).toLowerCase().replace(/^(.{5})/, '$1-')) };
+  },
+};
+
 globalThis.INVENTARIO_LOCAL = {
   async pide(ruta, metodo, c) {
-    const [tema, id, accion] = ruta.split('/'), orden = ORDENES[[metodo, tema, accion].filter(Boolean).join(' ')] ?? falla('No existe.', 404);
+    const [tema, id, accion] = ruta.split('/');
+    if (tema === 'seguridad' && metodo === 'POST') return (SEGURIDAD[id] ?? falla('No existe.', 404))(c);
+    const orden = ORDENES[[metodo, tema, accion].filter(Boolean).join(' ')] ?? falla('No existe.', 404);
     if (metodo === 'GET') return orden(+id);
     D = lee(); // otra pestaña pudo cambiar los datos
     const antes = JSON.stringify(D);
