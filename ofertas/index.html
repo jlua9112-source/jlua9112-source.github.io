@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src https: data:; connect-src https://ntfy.sh; base-uri 'none'; form-action 'none'">
+<title>Ofertas</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light dark;--fondo:#f4f5f3;--carta:#fff;--tinta:#1b211d;--suave:#5d6760;--linea:#dfe3df;--verde:#0b6b3a;--verde-suave:#e0f2e7;--rojo:#a8271b;--rojo-suave:#fbe6e3;--boton:#1b211d;--boton-tinta:#fff}
+@media (prefers-color-scheme:dark){:root{--fondo:#121513;--carta:#1c211e;--tinta:#eef2ef;--suave:#a3ada6;--linea:#323a35;--verde:#6fd79c;--verde-suave:#173726;--rojo:#ff9c8f;--rojo-suave:#42211d;--boton:#eef2ef;--boton-tinta:#121513}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--fondo);color:var(--tinta);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:20px 16px 40px}
+main{max-width:640px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+h1{font-size:26px;line-height:1.2;letter-spacing:-.02em}
+h2{font-size:17px;margin:28px 0 12px}
+.nota{color:var(--suave);font-size:14px}
+.nota.alerta{color:var(--rojo)}
+ul{list-style:none;padding:0;display:grid;gap:12px;margin-top:16px}
+li{background:var(--carta);border:1px solid var(--linea);border-radius:12px;padding:14px}
+.arriba{display:grid;grid-template-columns:84px 1fr;gap:14px}
+.foto{width:84px;height:84px;border-radius:8px;background:#fff;object-fit:contain;border:1px solid var(--linea)}
+.sin-foto .arriba{grid-template-columns:1fr}
+.fila{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:4px}
+.etiqueta{font-size:13px;font-weight:650;padding:2px 8px;border-radius:6px;background:var(--verde-suave);color:var(--verde)}
+.etiqueta.fuerte{background:var(--rojo-suave);color:var(--rojo)}
+h3{font-size:16px;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0;font-variant-numeric:tabular-nums}
+dt{color:var(--suave);font-size:14px}
+dd{margin:0;font-size:22px;font-weight:700;line-height:1.25}
+dd.gana{color:var(--verde)}
+dd small{display:block;font-size:14px;font-weight:400;color:var(--suave)}
+a.ver,button{font:inherit;font-weight:600;border-radius:8px;min-height:44px;cursor:pointer}
+a.ver{display:flex;align-items:center;justify-content:center;background:var(--boton);color:var(--boton-tinta);text-decoration:none}
+button{background:transparent;color:inherit;border:1px solid var(--linea);padding:0 14px}
+a:focus-visible,button:focus-visible{outline:3px solid var(--verde);outline-offset:2px}
+li .pie{margin-top:10px}
+.fin{opacity:.7}
+.vacio{background:var(--carta);border:1px solid var(--linea);border-radius:12px;padding:20px;margin-top:16px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Ofertas</h1><button id="actualizar" type="button">Actualizar</button></header>
+  <p id="estado" class="nota" role="status">Cargando…</p>
+  <p id="vacio" class="vacio" hidden></p>
+  <ul id="activas"></ul>
+  <section id="viejas" hidden><h2>Ya subieron de precio</h2><ul id="terminadas"></ul></section>
+  <p id="aclara" class="nota" style="margin-top:20px" hidden>La ganancia es una estimación de reventa, ya con 15 % de margen de seguridad. Confirme precio y talla en la tienda antes de comprar. Los avisos se muestran por 7 días.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id), pesos = n => '$' + Math.round(n).toLocaleString('es-CL');
+const VALIDO = /^cpv[0-9a-f]{24}$/;
+let codigo = location.hash.slice(1);
+try { if (VALIDO.test(codigo)) localStorage.setItem('ofertas', codigo); else codigo = localStorage.getItem('ofertas') || ''; } catch {}
+const hace = min => { const m = Math.max(0, Math.round(Date.now() / 60e3 - min)); return m < 2 ? 'recién' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.floor(m / 60)} h` : `hace ${Math.floor(m / 1440)} d`; };
+const el = (tag, clase, texto) => { const e = document.createElement(tag); if (clase) e.className = clase; if (texto !== undefined) e.textContent = texto; return e; };
+function armar(texto) {
+  const envios = new Map();
+  for (const l of texto.split('\n').filter(Boolean)) try { const m = JSON.parse(l), e = m.event === 'message' && JSON.parse(m.message); if (e && e.v === 1 && Array.isArray(e.o)) envios.set(e.id, [...(envios.get(e.id) || []), e]); } catch {}
+  const listo = [...envios.values()].filter(p => new Set(p.map(e => e.i)).size === p[0].de).sort((a, b) => b[0].id - a[0].id)[0];
+  return listo && { nube: listo[0].nube, pc: listo[0].pc, o: listo.sort((a, b) => a.i - b.i).flatMap(e => e.o) };
+}
+function carta(o) {
+  const li = el('li', o.x ? 'fin' : ''), arriba = el('div', 'arriba'), datos = el('div');
+  if (/^https:\/\//.test(o.m)) { const f = el('img', 'foto'); f.alt = ''; f.loading = 'lazy'; f.onerror = () => { f.remove(); li.classList.add('sin-foto'); }; f.src = o.m; arriba.append(f); } else li.classList.add('sin-foto');
+  const fila = el('div', 'fila');
+  fila.append(el('span', 'etiqueta' + (o.k === 'F' ? ' fuerte' : ''), `${o.k === 'F' ? 'Francotirador' : 'Oportunidad'} −${Number(o.d)} %`), el('span', 'nota', o.s));
+  datos.append(fila, el('h3', '', o.t)); arriba.append(datos);
+  const dl = el('dl'), par = (titulo, valor, chico, clase) => { const d = el('div'), dd = el('dd', clase, valor); dd.append(el('small', '', chico)); d.append(el('dt', '', titulo), dd); dl.append(d); };
+  par('Precio', pesos(o.p), o.r ? `normal ${pesos(o.r)}` : 'sin precio normal'); par('Ganancia estimada', '+' + pesos(o.n), `margen ${Number(o.g)} %`, 'gana');
+  li.append(arriba, dl);
+  if (/^https:\/\//.test(o.u)) { const a = el('a', 'ver', 'Ver en la tienda'); a.href = o.u; a.target = '_blank'; a.rel = 'noopener noreferrer'; li.append(a); }
+  li.append(el('p', 'nota pie', `Avisado ${hace(o.h)}. Precio visto ${hace(o.l)}.${o.c ? ' Comparado solo con su propio historial.' : ''}`));
+  return li;
+}
+const mensaje = t => { $('vacio').textContent = t; $('vacio').hidden = !t; };
+async function cargar() {
+  if (!VALIDO.test(codigo)) { $('estado').textContent = ''; return mensaje('Abra el enlace completo que le pasaron. Después, este celular lo recordará.'); }
+  $('actualizar').disabled = true;
+  try {
+    const r = await fetch(`https://ntfy.sh/${codigo}/json?poll=1&since=12h`, { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    const d = armar(await r.text());
+    if (!d) { $('estado').textContent = ''; return mensaje('El bot no ha publicado nada en las últimas 12 horas.'); }
+    const vieja = !d.nube || Date.now() / 60e3 - d.nube > 180;
+    $('estado').className = 'nota' + (vieja ? ' alerta' : '');
+    $('estado').textContent = `Nube: ${d.nube ? hace(d.nube) : 'sin datos'}. Computador: ${d.pc ? hace(d.pc) : 'sin datos'}.`;
+    const activas = d.o.filter(o => !o.x), fin = d.o.filter(o => o.x);
+    $('activas').replaceChildren(...activas.map(carta)); $('terminadas').replaceChildren(...fin.map(carta));
+    $('viejas').hidden = !fin.length; $('aclara').hidden = !d.o.length;
+    mensaje(activas.length ? '' : 'Ahora no hay ofertas que pasen los filtros. El bot sigue buscando.');
+  } catch { $('estado').className = 'nota alerta'; $('estado').textContent = 'No se pudo actualizar. Revise su internet y toque Actualizar.'; }
+  finally { $('actualizar').disabled = false; }
+}
+$('actualizar').onclick = cargar;
+addEventListener('hashchange', () => location.reload());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) cargar(); });
+setInterval(() => { if (!document.hidden) cargar(); }, 120e3);
+cargar();
+</script>
+</body>
+</html>
