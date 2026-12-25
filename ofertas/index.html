@@ -40,6 +40,12 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--verde);outline-offs
 li .pie{margin-top:10px}
 .fin{opacity:.7}
 .vacio{background:var(--carta);border:1px solid var(--linea);border-radius:12px;padding:20px;margin-top:16px}
+form{display:grid;gap:12px}
+label{font-weight:600}
+input{font:inherit;width:100%;min-height:44px;padding:0 12px;border:1px solid var(--suave);border-radius:8px;background:var(--fondo);color:inherit}
+input:focus-visible{outline:3px solid var(--verde);outline-offset:2px}
+form button{background:var(--boton);color:var(--boton-tinta);border:0}
+#error:empty{display:none}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -48,6 +54,13 @@ li .pie{margin-top:10px}
   <header><h1>Ofertas</h1><button id="actualizar" type="button">Actualizar</button></header>
   <p id="estado" class="nota" role="status">Cargando…</p>
   <p id="vacio" class="vacio" hidden></p>
+  <form id="entrar" class="vacio" hidden>
+    <label for="codigo">Pegue aquí el código o el enlace completo</label>
+    <input id="codigo" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="cpv…">
+    <button type="submit">Ver ofertas</button>
+    <p id="error" class="nota alerta" role="alert"></p>
+    <p class="nota">Se pide una sola vez en cada teléfono o navegador.</p>
+  </form>
   <ul id="activas"></ul>
   <section id="viejas" hidden><h2>Ya subieron de precio</h2><ul id="terminadas"></ul></section>
   <p id="aclara" class="nota" style="margin-top:20px" hidden>La ganancia es una estimación de reventa, ya con 15 % de margen de seguridad. Confirme precio y talla en la tienda antes de comprar. Los avisos se muestran por 7 días.</p>
@@ -80,7 +93,7 @@ function carta(o) {
 }
 const mensaje = t => { $('vacio').textContent = t; $('vacio').hidden = !t; };
 async function cargar() {
-  if (!VALIDO.test(codigo)) { $('estado').textContent = ''; return mensaje('Abra el enlace completo que le pasaron. Después, este celular lo recordará.'); }
+  if (!VALIDO.test(codigo)) { $('estado').textContent = ''; $('entrar').hidden = false; $('actualizar').hidden = true; return; }
   $('actualizar').disabled = true;
   try {
     const r = await fetch(`https://ntfy.sh/${codigo}/json?poll=1&since=12h`, { cache: 'no-store' });
@@ -98,6 +111,13 @@ async function cargar() {
   finally { $('actualizar').disabled = false; }
 }
 $('actualizar').onclick = cargar;
+$('entrar').onsubmit = e => {
+  e.preventDefault();
+  const c = $('codigo').value.toLowerCase().match(/cpv[0-9a-f]{24}(?![0-9a-f])/)?.[0];
+  if (!c) { $('error').textContent = 'Ese código no está completo. Empieza con cpv y tiene 27 caracteres.'; return; }
+  codigo = c; try { localStorage.setItem('ofertas', c); } catch {}
+  $('error').textContent = ''; $('entrar').hidden = true; $('actualizar').hidden = false; $('estado').textContent = 'Cargando…'; cargar();
+};
 addEventListener('hashchange', () => location.reload());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) cargar(); });
 setInterval(() => { if (!document.hidden) cargar(); }, 120e3);
