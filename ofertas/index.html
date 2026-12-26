@@ -1,109 +1,139 @@
-<!doctype html>
-<html lang="es-CL">
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="light">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src https: data:; connect-src https://ntfy.sh; base-uri 'none'; form-action 'none'">
-<title>Ofertas</title>
-<link rel="icon" href="data:,">
-<style>
-:root{color-scheme:light dark;--fondo:#f4f5f3;--carta:#fff;--tinta:#1b211d;--suave:#5d6760;--linea:#dfe3df;--verde:#0b6b3a;--verde-suave:#e0f2e7;--rojo:#a8271b;--rojo-suave:#fbe6e3;--boton:#1b211d;--boton-tinta:#fff}
-@media (prefers-color-scheme:dark){:root{--fondo:#121513;--carta:#1c211e;--tinta:#eef2ef;--suave:#a3ada6;--linea:#323a35;--verde:#6fd79c;--verde-suave:#173726;--rojo:#ff9c8f;--rojo-suave:#42211d;--boton:#eef2ef;--boton-tinta:#121513}}
-*{box-sizing:border-box;margin:0}
-body{background:var(--fondo);color:var(--tinta);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:20px 16px 40px}
-main{max-width:640px;margin:auto}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
-h1{font-size:26px;line-height:1.2;letter-spacing:-.02em}
-h2{font-size:17px;margin:28px 0 12px}
-.nota{color:var(--suave);font-size:14px}
-.nota.alerta{color:var(--rojo)}
-ul{list-style:none;padding:0;display:grid;gap:12px;margin-top:16px}
-li{background:var(--carta);border:1px solid var(--linea);border-radius:12px;padding:14px}
-.arriba{display:grid;grid-template-columns:84px 1fr;gap:14px}
-.foto{width:84px;height:84px;border-radius:8px;background:#fff;object-fit:contain;border:1px solid var(--linea)}
-.sin-foto .arriba{grid-template-columns:1fr}
-.fila{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:4px}
-.etiqueta{font-size:13px;font-weight:650;padding:2px 8px;border-radius:6px;background:var(--verde-suave);color:var(--verde)}
-.etiqueta.fuerte{background:var(--rojo-suave);color:var(--rojo)}
-h3{font-size:16px;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
-dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0;font-variant-numeric:tabular-nums}
-dt{color:var(--suave);font-size:14px}
-dd{margin:0;font-size:22px;font-weight:700;line-height:1.25}
-dd.gana{color:var(--verde)}
-dd small{display:block;font-size:14px;font-weight:400;color:var(--suave)}
-a.ver,button{font:inherit;font-weight:600;border-radius:8px;min-height:44px;cursor:pointer}
-a.ver{display:flex;align-items:center;justify-content:center;background:var(--boton);color:var(--boton-tinta);text-decoration:none}
-button{background:transparent;color:inherit;border:1px solid var(--linea);padding:0 14px}
-a:focus-visible,button:focus-visible{outline:3px solid var(--verde);outline-offset:2px}
-li .pie{margin-top:10px}
-.fin{opacity:.7}
-.vacio{background:var(--carta);border:1px solid var(--linea);border-radius:12px;padding:20px;margin-top:16px}
-[hidden]{display:none!important}
-</style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://ntfy.sh; img-src https: data:; base-uri 'none'; form-action 'none'">
+<title>Caza precios</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23066fd1' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="tabler.min.css"><link rel="stylesheet" href="panel.css">
 </head>
 <body>
-<main>
-  <header><h1>Ofertas</h1><button id="actualizar" type="button">Actualizar</button></header>
-  <p id="estado" class="nota" role="status">Cargando…</p>
-  <p id="vacio" class="vacio" hidden></p>
-  <ul id="activas"></ul>
-  <section id="viejas" hidden><h2>Ya subieron de precio</h2><ul id="terminadas"></ul></section>
-  <p id="aclara" class="nota" style="margin-top:20px" hidden>La ganancia es una estimación de reventa, ya con 15 % de margen de seguridad. Confirme precio y talla en la tienda antes de comprar. Los avisos se muestran por 7 días.</p>
+<svg hidden>
+  <symbol id="i-mira" viewBox="0 0 24 24"><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M12 7a5 5 0 1 0 5 5"/><path d="M13 3.055a9 9 0 1 0 7.941 7.945"/><path d="M15 6v3h3l3 -3h-3v-3l-3 3"/><path d="M15 9l-3 3"/></symbol>
+  <symbol id="i-buscar" viewBox="0 0 24 24"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></symbol>
+  <symbol id="i-ofertas" viewBox="0 0 24 24"><path d="M6.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592 -5.592a2.41 2.41 0 0 0 0 -3.408l-7.71 -7.71a2 2 0 0 0 -1.414 -.586h-5.172a3 3 0 0 0 -3 3"/></symbol>
+  <symbol id="i-vivo" viewBox="0 0 24 24"><path d="M3 12h4l3 8l4 -16l3 8h4"/></symbol>
+  <symbol id="i-avisos" viewBox="0 0 24 24"><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/></symbol>
+  <symbol id="i-tiendas" viewBox="0 0 24 24"><path d="M3 21l18 0"/><path d="M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4"/><path d="M5 21l0 -10.15"/><path d="M19 21l0 -10.15"/><path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4"/></symbol>
+  <symbol id="i-super" viewBox="0 0 24 24"><path d="M4 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M15 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M17 17h-11v-14h-2"/><path d="M6 5l14 1l-1 7h-13"/></symbol>
+  <symbol id="i-sinfoto" viewBox="0 0 24 24"><path d="M15 8h.01"/><path d="M7 3h11a3 3 0 0 1 3 3v11m-.856 3.099a2.991 2.991 0 0 1 -2.144 .901h-12a3 3 0 0 1 -3 -3v-12c0 -.845 .349 -1.608 .91 -2.153"/><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5"/><path d="M16.33 12.338c.574 -.054 1.155 .166 1.67 .662l3 3"/><path d="M3 3l18 18"/></symbol>
+  <symbol id="i-ir" viewBox="0 0 24 24"><path d="M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6"/><path d="M11 13l9 -9"/><path d="M15 4h5v5"/></symbol>
+</svg>
+
+<header class="cabecera">
+  <div class="container-xl cabecera-fila">
+    <a class="logo" href="#inicio"><svg class="icon"><use href="#i-mira"/></svg><span>Caza precios</span></a>
+    <form id="formulario" class="buscador" role="search">
+      <svg class="icon"><use href="#i-buscar"/></svg>
+      <input id="q" type="search" class="form-control" placeholder="Busque un producto o una marca" aria-label="Buscar producto o marca" autocomplete="off">
+    </form>
+    <a id="situacion" class="situacion" href="#vivo" role="status"><span class="punto"></span><span id="situacion-texto">Conectando…</span></a>
+  </div>
+  <nav class="container-xl secciones" aria-label="Secciones">
+    <a href="#inicio"><svg class="icon"><use href="#i-mira"/></svg>Auditoría</a>
+    <a href="#ofertas"><svg class="icon"><use href="#i-ofertas"/></svg>Ofertas</a>
+    <a href="#super"><svg class="icon"><use href="#i-super"/></svg>Súper</a>
+    <a href="#vivo"><svg class="icon"><use href="#i-vivo"/></svg>En vivo</a>
+    <a href="#avisos"><svg class="icon"><use href="#i-avisos"/></svg>Avisos</a>
+    <a href="#tiendas"><svg class="icon"><use href="#i-tiendas"/></svg>Tiendas</a>
+  </nav>
+</header>
+
+<main class="container-xl contenido">
+  <div id="corte" class="alert alert-warning" hidden>No pude leer los datos del bot. Revise su internet; se reintenta solo.</div>
+
+  <div id="copia" class="alert alert-info" hidden>Copia de prueba. No envía avisos; el bot de siempre sigue trabajando aparte.</div>
+
+  <section id="s-inicio" hidden>
+    <div id="salud" class="salud" aria-label="Estado del bot"></div>
+
+    <div class="humo">
+      <div>
+        <h1>Cómo filtramos: cero humo</h1>
+        <p>Las ofertas que de verdad sirven para revender son escasas. Hay grupos y páginas, algunos pagados, que envían rebajas infladas: el precio “antes” estuvo alto unos días y el “ahora” es el de siempre. Este bot no le cree al precio anterior. Compara con lo que el producto costó durante meses y con lo que cobran otras tiendas.</p>
+        <p id="regla" class="regla"></p>
+      </div>
+      <div class="prueba"><b id="prueba-numero"></b><span id="prueba-texto"></span></div>
+    </div>
+
+    <h2 class="titulo-seccion">Los cinco filtros</h2>
+    <ol class="filtros-lista">
+      <li><b>Marca</b><span>Está en la lista de marcas reconocidas.</span></li>
+      <li><b>Modelo</b><span>El título o el código dicen qué producto es.</span></li>
+      <li><b>Vendedor</b><span>Vende la propia tienda, u otra tienda confirma el mismo código.</span></li>
+      <li><b>75 % real</b><span>Contra lo más bajo entre el precio habitual y la competencia.</span></li>
+      <li><b>Ganancia</b><span>$10.000 o más, y 50 % de lo invertido, con 15 % de colchón.</span></li>
+    </ol>
+    <p class="text-secondary">Después de pasar los cinco, el bot vuelve a mirar precio y stock en la tienda. Recién ahí avisa. El sello “Original verificado” revisa los datos de la publicación; nadie inspecciona el producto en persona.</p>
+
+    <div class="card mt-3">
+      <div class="card-header"><h2 class="card-title">[OPORTUNIDAD]: 60 % real o más</h2></div>
+      <p class="nota text-secondary">Segundo aviso: $20.000 netos, 45 % de lo invertido, y la misma marca, modelo y vendedor. Antes de avisar, el bot confirma el stock.</p>
+      <ol id="oportunidades" class="lista descartes"></ol>
+    </div>
+    <div class="card mt-3">
+      <div class="card-header"><h2 class="card-title">Ofertas auditadas y descartadas</h2></div>
+      <div id="tipos" class="categorias tipos" role="group" aria-label="Motivo del descarte"></div>
+      <ol id="descartes" class="lista descartes"></ol>
+    </div>
+    <p class="text-secondary mt-3">“Tachado” es el precio anterior que muestra la tienda. “Anterior” es el que publica el comparador Knasta. Venta rápida y ganancia son estimaciones, no una promesa.</p>
+  </section>
+
+  <section id="s-ofertas" hidden>
+    <div class="filtros">
+      <div id="categorias" class="categorias" role="group" aria-label="Categorías"></div>
+      <select id="tienda" class="form-select" aria-label="Tienda"><option value="">Todas las tiendas</option></select>
+      <select id="sello" class="form-select" aria-label="Sello"><option value="">Todos los sellos</option><option value="original">Original verificado</option><option value="pendiente">Vendedor sin confirmar</option><option value="riesgo">Riesgo de réplica</option><option value="generico">Descartado por marca o modelo</option></select>
+      <select id="orden" class="form-select" aria-label="Orden"><option value="baja">Mayor baja real</option><option value="nuevo">Recién vistos</option><option value="precio">Más barato</option><option value="caro">Más caro</option></select>
+    </div>
+    <p id="cuenta" class="text-secondary cuenta" role="status"></p>
+    <div id="productos" class="rejilla"></div>
+    <div class="paginas"><button id="antes" class="btn">Anterior</button><span id="pagina" class="text-secondary"></span><button id="despues" class="btn">Siguiente</button></div>
+  </section>
+
+  <section id="s-super" hidden>
+    <h1 class="titulo-seccion">Supermercado / Mercadería</h1>
+    <p class="text-secondary">Café y despensa, comparados por kilo, litro, metro o unidad contra lo que de verdad costaron durante meses. El precio tachado no cuenta. Las ofertas normales solo se suman aquí abajo: no se listan ni se avisan.</p>
+    <div id="super-numeros" class="numeros"></div>
+    <p id="super-nube" class="text-secondary"></p>
+    <div class="card mt-3"><div class="card-header"><h2 class="card-title">[FRANCOTIRADOR] de supermercado</h2></div><ol id="super-pasaron" class="lista descartes"></ol></div>
+    <div class="dos mt-3">
+      <div class="card"><div class="card-header"><h2 class="card-title">Qué se auditó</h2></div><ol id="super-tipos" class="lista"></ol></div>
+      <div class="card"><div class="card-header"><h2 class="card-title">Por qué no pasaron</h2></div><ol id="super-motivos" class="lista"></ol><p class="nota text-secondary">Un producto puede tener más de un motivo.</p></div>
+    </div>
+    <div class="card mt-3"><div class="card-header"><h2 class="card-title">Falsas ofertas de despensa y café</h2></div><ol id="super-falsas" class="lista descartes"></ol></div>
+    <p class="text-secondary mt-3">Avisa desde 75 % real, o si un pack cuesta lo mismo que una unidad suelta, y solo si deja $10.000 netos o un ahorro de $15.000 en volumen (5 kilos o litros, o 12 unidades). Tottus: ninguna fuente abierta entrega hoy su despensa.</p>
+  </section>
+
+  <section id="s-vivo" hidden>
+    <div id="numeros" class="numeros"></div>
+    <div class="dos">
+      <div class="card"><div class="card-header"><h2 class="card-title">Lo que está haciendo</h2></div><ol id="ronda" class="lista"></ol></div>
+      <div>
+        <div class="card"><div class="card-header"><h2 class="card-title">Precios leídos en cada vuelta, 24 horas</h2></div><div class="card-body"><div id="grafico"></div></div></div>
+        <div class="card mt-3"><div class="card-header"><h2 class="card-title">Cambios de precio detectados</h2></div><ol id="cambios" class="lista"></ol></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-avisos" hidden>
+    <div class="dos">
+      <div class="card"><div class="card-header"><h2 class="card-title">Avisos enviados, 7 días</h2></div><ol id="mensajes" class="lista"><li class="vacio">Cargando…</li></ol></div>
+      <div class="card"><div class="card-header"><h2 class="card-title">Ofertas revisadas, 7 días</h2></div>
+        <p class="nota text-secondary">El bot avisa como [FRANCOTIRADOR] desde 75 % real, y como [OPORTUNIDAD] desde 60 % real con $20.000 o más de ganancia. Aquí ve lo que revisó y por qué no avisó.</p><ol id="revisadas" class="lista"></ol></div>
+    </div>
+  </section>
+
+  <section id="s-tiendas" hidden>
+    <p class="text-secondary">“Bloqueo directo” quiere decir que la tienda no deja leer su propia página. No significa que falten sus precios: muchas entran por otra vía. La hora es cuando el bot leyó esa fuente. Los precios de SoloTodo pueden tener hasta 36 horas y Knasta solo informa el día.</p>
+    <div id="vias"></div>
+    <div class="card mt-3"><div class="card-header"><h2 class="card-title">Todas las tiendas vistas en 24 horas</h2></div><ol id="lista-tiendas" class="lista"></ol></div>
+  </section>
 </main>
-<script>
-const $ = id => document.getElementById(id), pesos = n => '$' + Math.round(n).toLocaleString('es-CL');
-const CANAL = "cpv6decee4441d44942b22f4dd9", LLAVE = {"kty":"EC","crv":"P-256","x":"LQwlzwrlUos2Ftu_WEgzEI05NB4IEIW7kHwPr5lyzoo","y":"6bP86JH5i2BFO6PrjEhn63B6i0TgpaGaeGF9v0h2uGM"};   // llave pública: solo sirve para comprobar que la lista la hizo el bot
-const hace = min => { const m = Math.max(0, Math.round(Date.now() / 60e3 - min)); return m < 2 ? 'recién' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.floor(m / 60)} h` : `hace ${Math.floor(m / 1440)} d`; };
-const el = (tag, clase, texto) => { const e = document.createElement(tag); if (clase) e.className = clase; if (texto !== undefined) e.textContent = texto; return e; };
-let llave;
-async function abrir(mensaje) {
-  llave ??= await crypto.subtle.importKey('jwk', LLAVE, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
-  const i = mensaje.indexOf('.'), texto = mensaje.slice(i + 1), firma = Uint8Array.from(atob(mensaje.slice(0, i)), c => c.charCodeAt(0));
-  return i > 0 && await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, llave, firma, new TextEncoder().encode(texto)) ? JSON.parse(texto) : null;
-}
-async function armar(texto) {
-  const envios = new Map();
-  for (const l of texto.split('\n').filter(Boolean)) try { const m = JSON.parse(l), e = m.event === 'message' && await abrir(m.message); if (e && e.v === 1 && Array.isArray(e.o)) envios.set(e.id, [...(envios.get(e.id) || []), e]); } catch {}
-  const listo = [...envios.values()].filter(p => new Set(p.map(e => e.i)).size === p[0].de).sort((a, b) => b[0].id - a[0].id)[0];
-  return listo && { nube: listo[0].nube, pc: listo[0].pc, o: listo.sort((a, b) => a.i - b.i).flatMap(e => e.o) };
-}
-function carta(o) {
-  const li = el('li', o.x ? 'fin' : ''), arriba = el('div', 'arriba'), datos = el('div');
-  if (/^https:\/\//.test(o.m)) { const f = el('img', 'foto'); f.alt = ''; f.loading = 'lazy'; f.onerror = () => { f.remove(); li.classList.add('sin-foto'); }; f.src = o.m; arriba.append(f); } else li.classList.add('sin-foto');
-  const fila = el('div', 'fila');
-  fila.append(el('span', 'etiqueta' + (o.k === 'F' ? ' fuerte' : ''), `${o.k === 'F' ? 'Francotirador' : 'Oportunidad'} −${Number(o.d)} %`), el('span', 'nota', o.s));
-  datos.append(fila, el('h3', '', o.t)); arriba.append(datos);
-  const dl = el('dl'), par = (titulo, valor, chico, clase) => { const d = el('div'), dd = el('dd', clase, valor); dd.append(el('small', '', chico)); d.append(el('dt', '', titulo), dd); dl.append(d); };
-  par('Precio', pesos(o.p), o.r ? `normal ${pesos(o.r)}` : 'sin precio normal'); par('Ganancia estimada', '+' + pesos(o.n), `margen ${Number(o.g)} %`, 'gana');
-  li.append(arriba, dl);
-  if (/^https:\/\//.test(o.u)) { const a = el('a', 'ver', 'Ver en la tienda'); a.href = o.u; a.target = '_blank'; a.rel = 'noopener noreferrer'; li.append(a); }
-  li.append(el('p', 'nota pie', `Avisado ${hace(o.h)}. Precio visto ${hace(o.l)}.${o.c ? ' Comparado solo con su propio historial.' : ''}`));
-  return li;
-}
-const mensaje = t => { $('vacio').textContent = t; $('vacio').hidden = !t; };
-async function cargar() {
-  $('actualizar').disabled = true;
-  try {
-    const r = await fetch(`https://ntfy.sh/${CANAL}/json?poll=1&since=12h`, { cache: 'no-store' });
-    if (!r.ok) throw new Error(r.status);
-    const d = await armar(await r.text());
-    if (!d) { $('estado').textContent = ''; return mensaje('El bot no ha publicado nada en las últimas 12 horas.'); }
-    const vieja = !d.nube || Date.now() / 60e3 - d.nube > 180;
-    $('estado').className = 'nota' + (vieja ? ' alerta' : '');
-    $('estado').textContent = `Nube: ${d.nube ? hace(d.nube) : 'sin datos'}. Computador: ${d.pc ? hace(d.pc) : 'sin datos'}.`;
-    const activas = d.o.filter(o => !o.x), fin = d.o.filter(o => o.x);
-    $('activas').replaceChildren(...activas.map(carta)); $('terminadas').replaceChildren(...fin.map(carta));
-    $('viejas').hidden = !fin.length; $('aclara').hidden = !d.o.length;
-    mensaje(activas.length ? '' : 'Ahora no hay ofertas que pasen los filtros. El bot sigue buscando.');
-  } catch { $('estado').className = 'nota alerta'; $('estado').textContent = 'No se pudo actualizar. Revise su internet y toque Actualizar.'; }
-  finally { $('actualizar').disabled = false; }
-}
-$('actualizar').onclick = cargar;
-document.addEventListener('visibilitychange', () => { if (!document.hidden) cargar(); });
-setInterval(() => { if (!document.hidden) cargar(); }, 120e3);
-cargar();
-</script>
+
+<dialog id="ficha" aria-labelledby="ficha-titulo"></dialog>
+<script type="module" src="datos.js"></script>
+<script type="module" src="panel.js"></script>
 </body>
 </html>
