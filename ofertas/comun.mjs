@@ -40,10 +40,11 @@ export async function comprobar(cuerpo, firma, llave) {
   try { return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k, bytes(firma), cuerpo); } catch { return false; }
 }
 // El envío más nuevo que de verdad firmó el bot. null: no hay ninguno en 3 horas, que es lo que ntfy guarda los archivos.
-export async function leerUltimo(tema, llave, desdeId = 0, sitio = 'https://ntfy.sh/') {
+// aviso: el mensaje recién llegado en vivo; ntfy lo entrega antes de guardarlo en la lista.
+export async function leerUltimo(tema, llave, desdeId = 0, sitio = 'https://ntfy.sh/', aviso = '') {
   const r = await fetch(`${sitio}${tema}/json?poll=1&since=3h`, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw new Error(`ntfy respondió ${r.status}`);
-  const envios = (await r.text()).split('\n').filter(Boolean).flatMap(l => { try { return [JSON.parse(l)]; } catch { return []; } }).filter(m => m.event === 'message' && m.attachment?.url?.startsWith(sitio + 'file/')).reverse();
+  const vistos = new Set(), envios = ((await r.text()) + '\n' + aviso).split('\n').filter(Boolean).flatMap(l => { try { return [JSON.parse(l)]; } catch { return []; } }).filter(m => m.event === 'message' && m.attachment?.url?.startsWith(sitio + 'file/') && !vistos.has(m.id) && vistos.add(m.id)).reverse();
   for (const m of envios.slice(0, 6)) {
     if (m.id === desdeId) return null;
     const a = await fetch(m.attachment.url, { signal: AbortSignal.timeout(30000) });
